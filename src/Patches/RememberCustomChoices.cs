@@ -1,8 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using HarmonyLib;
 using MelonLoader;
+using UnityEngine;
 using UnityEngine.UI;
 
 namespace FFUIOverhaul.Patches
@@ -22,6 +24,11 @@ namespace FFUIOverhaul.Patches
     /// every private field/method on UIStartMenu_NewSettlement so a future
     /// game-side rename causes the patch to silently no-op (warning logged)
     /// instead of breaking the New Settlement panel.
+    ///
+    /// Sliders are saved as their multiplier ("x0.5"), not their position,
+    /// because Finer Custom Settings Sliders changes what a position means.
+    /// Snapshots from before hold vanilla positions and are converted on
+    /// restore.
     /// </summary>
     internal static class RememberCustomChoices
     {
@@ -74,7 +81,11 @@ namespace FFUIOverhaul.Patches
             {
                 var f = t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
                 if (f == null) continue;
-                if (f.GetValue(panelInstance) is Slider s)
+                if (!(f.GetValue(panelInstance) is Slider s)) continue;
+
+                if (SettingLevel(name) is SettingsManager.CstmOptionLevel level)
+                    parts.Add(name + "=x" + KindOf(name).MultOf(level).ToString("0.##", CultureInfo.InvariantCulture));
+                else
                     parts.Add(name + "=" + ((int)s.value).ToString());
             }
 
@@ -115,10 +126,11 @@ namespace FFUIOverhaul.Patches
             foreach (var name in SliderFields)
             {
                 if (!values.TryGetValue(name, out var v)) continue;
-                if (!int.TryParse(v, out int level)) continue;
                 var f = t.GetField(name, BindingFlags.Instance | BindingFlags.NonPublic);
-                if (f?.GetValue(panelInstance) is Slider s)
-                    s.value = level; // fires onValueChanged → updates SettingsManager
+                if (!(f?.GetValue(panelInstance) is Slider s)) continue;
+                int? position = SliderPosition(KindOf(name), s, v);
+                if (position.HasValue)
+                    s.value = position.Value; // fires onValueChanged → updates SettingsManager
             }
 
             // Master toggle visual + the external "Custom Settings" button
@@ -145,6 +157,37 @@ namespace FFUIOverhaul.Patches
                 onToggle.gameObject.SetActive(on);
                 onToggle.enabled = on;
             }
+        }
+
+        /// <summary>The knowledge-point slider has its own stops; every other slider is a spawn slider.</summary>
+        private static SliderKind KindOf(string name) =>
+            name == "cstmKpu" ? FineCustomSliders.Research : FineCustomSliders.Spawns;
+
+        /// <summary>The stored level behind a slider; SettingsManager's fields share the panel's slider names.</summary>
+        private static object? SettingLevel(string name) =>
+            typeof(SettingsManager).GetField(name, BindingFlags.Public | BindingFlags.Static)?.GetValue(null);
+
+        /// <summary>
+        /// A saved value as a position in the slider's current layout. A multiplier ("x0.5")
+        /// goes to the nearest stop the slider has; a plain number is a vanilla position, which
+        /// a widened slider moves to the stop with the same multiplier.
+        /// </summary>
+        private static int? SliderPosition(SliderKind kind, Slider s, string saved)
+        {
+            bool widened = kind.IsWidened(s);
+            float[] stops = kind.StopsOf(s);
+
+            if (saved.StartsWith("x", StringComparison.Ordinal))
+            {
+                if (!float.TryParse(saved.Substring(1), NumberStyles.Float, CultureInfo.InvariantCulture, out float mult)) return null;
+                return FineCustomSliders.NearestStop(stops, mult);
+            }
+
+            if (!int.TryParse(saved, out int position)) return null;
+            if (!widened) return position;
+
+            int vanilla = Mathf.Clamp(position, 0, kind.VanillaStops.Length - 1);
+            return FineCustomSliders.NearestStop(stops, kind.VanillaStops[vanilla]);
         }
 
         // ── Reflection helpers (cached per call site as needed) ────────────

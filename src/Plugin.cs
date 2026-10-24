@@ -9,7 +9,7 @@ using FFUIOverhaul.Utils;
 using FFUIOverhaul.TechTree;
 using FFUIOverhaul.Settings;
 
-[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.7.0", "sagedragoon79")]
+[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.8.0", "sagedragoon79")]
 [assembly: MelonGame("Crate Entertainment", "Farthest Frontier")]
 
 namespace FFUIOverhaul
@@ -89,6 +89,8 @@ namespace FFUIOverhaul
         public static MelonPreferences_Entry<bool> KeepMapTypeOnReroll { get; private set; } = null!;
         public static MelonPreferences_Entry<bool> RememberCustomSettings { get; private set; } = null!;
         public static MelonPreferences_Entry<string> RememberCustomSettingsSnapshot { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> FineCustomSliders { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EditableCustomSettings { get; private set; } = null!;
         public static MelonPreferences_Entry<bool> SkipNewMapIntro { get; private set; } = null!;
         public static MelonPreferences_Entry<bool> SyncMapTypeWithRiverPreset { get; private set; } = null!;
         public static MelonPreferences_Entry<int> CustomPopulationCap { get; private set; } = null!;
@@ -141,9 +143,26 @@ namespace FFUIOverhaul
         public static MelonPreferences_Entry<bool> EnableWorkerPicker { get; private set; } = null!;
         public static MelonPreferences_Entry<bool> EnablePickerMasteryColumn { get; private set; } = null!;
         public static MelonPreferences_Entry<bool> EnableSlotMastery { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EnableMasteryStaffing { get; private set; } = null!;
+
+        // Upgrades: upgrade badges with F2, auto-upgrade by category / per building
+        public static MelonPreferences_Entry<bool> HideUpgradeBadgesWithWidgets { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EnableAutoUpgradePlus { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeHousing { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeStorage { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeFood { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeResources { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeDefenses { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeWallsRoads { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeDecorations { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> AutoUpgradeAmenities { get; private set; } = null!;
+        public static MelonPreferences_Entry<int> AutoUpgradeMaxSimultaneous { get; private set; } = null!;
 
         // Blueprints (Master Mason): capture a layout and stamp it elsewhere
         public static MelonPreferences_Entry<bool> EnableBlueprints { get; private set; } = null!;
+
+        // Manage Buildings (X): Fruit Trees type + Cancel Build Site button
+        public static MelonPreferences_Entry<bool> EnableManageBuildSites { get; private set; } = null!;
         public static MelonPreferences_Entry<string> CaptureHotkey { get; private set; } = null!;
         public static MelonPreferences_Entry<string> StampHotkey { get; private set; } = null!;
         public static MelonPreferences_Entry<string> PanelHotkey { get; private set; } = null!;
@@ -176,6 +195,12 @@ namespace FFUIOverhaul
         // Per-frame cached context flags — read by HotkeySuppressPatch to avoid per-call overhead
         public static bool FrameModalVisible { get; private set; }
         public static bool FrameBuildingWindowActive { get; private set; }
+        /// <summary>The building whose window is open this frame, or null.</summary>
+        public static Building? FrameSelectedBuilding { get; private set; }
+        /// <summary>Like FrameSelectedBuilding, but it holds while another input
+        /// state sits on top of the selection, such as a camera drag. For UI that
+        /// belongs to the open window and must not flicker.</summary>
+        public static Building? FrameViewedBuilding { get; private set; }
         public static bool FrameBuildSiteWindowActive { get; private set; }
         public static bool FrameForageableActive { get; private set; }
         public static bool FrameCropfieldActive { get; private set; }
@@ -390,6 +415,14 @@ namespace FFUIOverhaul
                 description: "Internal — saved values for the Remember Custom Settings feature. Edit only if you know the format.",
                 is_hidden: true);
 
+            FineCustomSliders = _prefs.CreateEntry("FineCustomSliders", true,
+                display_name: "Finer Custom Settings Sliders",
+                description: "Adds 0.5×, 0.75× and 2× stops to the New Settlement resource and wildlife sliders, gives the knowledge-point slider the same stops from 0.25× to 3×, and shows each slider's multiplier instead of Low, Normal, High, Slow or Fast. A town that uses a new stop needs Keep Clarity to keep it; without it, that setting plays at 1×.");
+
+            EditableCustomSettings = _prefs.CreateEntry("EditableCustomSettings", true,
+                display_name: "Change Custom Settings Mid-Game",
+                description: "Makes the tick boxes in the top bar's difficulty window clickable, so you can change a custom game's settings while you play. Most take effect right away; hover a box to see which need a save and reload. Changes are saved with the town.");
+
             SkipNewMapIntro = _prefs.CreateEntry("SkipNewMapIntro", false,
                 display_name: "Skip Start-of-Game Cinematic",
                 description: "Skip the cinematic video that plays after starting a new settlement. Goes straight to map load — no video, no narration.");
@@ -500,6 +533,9 @@ namespace FFUIOverhaul
             EnableBlueprints = _prefs.CreateEntry("EnableBlueprints", true,
                 display_name: "Blueprints",
                 description: "Capture a group of placed buildings and stamp the layout elsewhere as build orders.");
+            EnableManageBuildSites = _prefs.CreateEntry("EnableManageBuildSites", true,
+                display_name: "Manage Build Sites",
+                description: "Adds a Fruit Trees type to the Manage Buildings menu (X), which selects planted and unplanted fruit trees; Salvage removes the planted ones at once and drops their wood, as it does walls and fences. Also adds a Cancel Build Site button that cancels every selected build site and leaves finished buildings and road build sites alone.");
             CaptureHotkey = _prefs.CreateEntry("BlueprintCaptureHotkey", "Shift+C",
                 display_name: "Capture Layout",
                 description: "Arms capture: click one corner, move, click again to copy the buildings inside.");
@@ -526,6 +562,27 @@ namespace FFUIOverhaul
             EnableSlotMastery = _prefs.CreateEntry("EnableSlotMastery", true,
                 display_name: "Worker Slot Mastery",
                 description: "Shows each worker's mastery in their job on the worker slots of a building's window. Needs Essential Provisions with Workplace Mastery on.");
+            EnableMasteryStaffing = _prefs.CreateEntry("EnableMasteryStaffing", true,
+                display_name: "Staff by Mastery",
+                description: "When the game fills a worker slot with a laborer, it takes the free laborer with the most mastery in that job, if that job is their best. When a worker count goes down, it lets the least experienced worker go. A moved or upgraded building re-hires its own workers first. Needs Essential Provisions with Workplace Mastery on.");
+
+            HideUpgradeBadgesWithWidgets = _prefs.CreateEntry("HideUpgradeBadgesWithWidgets", true,
+                display_name: "Hide Upgrade Badges with Building Widgets",
+                description: "When you turn building widgets off (F2 by default), the upgrade badges hide too. Warnings such as fires stay visible.");
+            EnableAutoUpgradePlus = _prefs.CreateEntry("EnableAutoUpgradePlus", true,
+                display_name: "Auto-Upgrade by Category",
+                description: "Choose which kinds of buildings upgrade on their own, and set single buildings from their window. The top-bar lock still pauses everything.");
+            AutoUpgradeHousing = _prefs.CreateEntry("AutoUpgradeHousing", true, display_name: "Auto-Upgrade Housing");
+            AutoUpgradeStorage = _prefs.CreateEntry("AutoUpgradeStorage", false, display_name: "Auto-Upgrade Storage");
+            AutoUpgradeFood = _prefs.CreateEntry("AutoUpgradeFood", false, display_name: "Auto-Upgrade Food Production");
+            AutoUpgradeResources = _prefs.CreateEntry("AutoUpgradeResources", false, display_name: "Auto-Upgrade Resource Production");
+            AutoUpgradeDefenses = _prefs.CreateEntry("AutoUpgradeDefenses", false, display_name: "Auto-Upgrade Defenses");
+            AutoUpgradeWallsRoads = _prefs.CreateEntry("AutoUpgradeWallsRoads", false, display_name: "Auto-Upgrade Walls and Roads");
+            AutoUpgradeDecorations = _prefs.CreateEntry("AutoUpgradeDecorations", false, display_name: "Auto-Upgrade Decorations");
+            AutoUpgradeAmenities = _prefs.CreateEntry("AutoUpgradeAmenities", false, display_name: "Auto-Upgrade Amenities and Services");
+            AutoUpgradeMaxSimultaneous = _prefs.CreateEntry("AutoUpgradeMaxSimultaneous", 10,
+                display_name: "Upgrades at Once",
+                description: "Auto-upgrades wait while this many buildings are already upgrading (1 to 20). Upgrades you start yourself count toward it but are never blocked.");
 
             EnableForageCalendar = _prefs.CreateEntry("EnableForageCalendar", true,
                 display_name: "Forage Season Bar",
@@ -632,7 +689,26 @@ namespace FFUIOverhaul
                 }
             }
             FrameBuildingWindowActive = selectedBuilding != null;
+            FrameSelectedBuilding = selectedBuilding;
             FrameBuildSiteWindowActive = selectedBuildSite != null;
+
+            // Dragging the camera pushes Input_CameraDrag on top of the selection,
+            // so the check above sees no building for that moment. The window is
+            // still open, though: the selection state is still on the stack.
+            Building? viewedBuilding = selectedBuilding;
+            if (viewedBuilding == null && stateName != "Input_SelectGameObject"
+                && InputStateHelper.IsOnStack("Input_SelectGameObject"))
+            {
+                var viewedObj = GetSelectedGameObject(gm);
+                if (viewedObj != null)
+                    viewedBuilding = viewedObj.GetComponent<Building>() ?? viewedObj.GetComponentInParent<Building>();
+            }
+            FrameViewedBuilding = viewedBuilding;
+
+            Upgrades.UpgradeBadges.Tick();
+            Upgrades.AutoUpgradeMenu.Tick();
+            Upgrades.AutoUpgradeButton.Tick(viewedBuilding);
+            Patches.ManageBuildSites.TickMarkedTrees();
             // Forageables, tree/stone deposits and fruit trees all drive the same
             // suppression: their info window owns Del/P/H/C so FF's own binds must
             // not also fire.
@@ -770,6 +846,11 @@ namespace FFUIOverhaul
             // Any scene change invalidates a held save-click's menu ref.
             Patches.DoubleClickLoad.ResetState();
 
+            // A new scene may be a different town: forget the old one's key
+            // and per-building auto-upgrade settings.
+            Utils.SaveIdentity.Reset();
+            Upgrades.AutoUpgradeStore.Reset();
+
             if (isMap)
             {
                 // Construct lazily — both overlays use DontDestroyOnLoad so they
@@ -809,9 +890,10 @@ namespace FFUIOverhaul
                 // is actually using.
                 Settings.SettingsRegistry.CaptureMapLoadValues();
 
-                // Re-load the tech queue for whichever save just opened. The
-                // pref is per-save scoped (key = SaveManager.activeSaveFileName),
-                // so a load-from-menu has to reread to swap in the right queue.
+                // Re-load the tech queue for whichever town just opened. The
+                // pref is per-town scoped (key = SaveIdentity.TownKey, the save
+                // folder), so a load-from-menu has to reread to swap in the
+                // right queue.
                 TechAutoQueue.EnsureLoadedForCurrentSave();
 
                 // Apply custom population cap if set. Has to happen after
@@ -1067,6 +1149,8 @@ namespace FFUIOverhaul
                 "While dragging a road, show how many grid squares it will cover next to the cursor. Applies live.");
             R("Building", EnableBlueprints, "Blueprints",
                 "Capture a group of placed buildings and stamp the layout elsewhere as build orders. Opens with the Blueprint Library hotkey.");
+            R("Building", EnableManageBuildSites, "Manage Build Sites",
+                "In the Manage Buildings menu (X): a Fruit Trees type selects fruit trees, planted or waiting to be planted, and Salvage removes the planted ones at once and drops their wood, as it does walls and fences. A Cancel Build Site button cancels every selected build site at once, after a confirmation. It leaves finished buildings and road build sites alone. Applies the next time you open the menu.");
             // Chord strings ("Shift+C"), not KeyCode, so these can carry modifiers
             // and stay clear of the game's own single-key bindings. KC renders a
             // string pref as a text field, which is enough for typing a chord.
@@ -1097,6 +1181,31 @@ namespace FFUIOverhaul
                 "Adds a Mastery column to the villager picker: each villager's top 3 jobs by Workplace Mastery, with this building's job highlighted. The picker opens sorted by mastery in this building's job, best first; click the column header to reverse the order. Needs Essential Provisions with Workplace Mastery on. Applies live.");
             R("Workers", EnableSlotMastery, "Worker Slot Mastery",
                 "Shows each worker's mastery in their job on the worker slots of a building's window, so you can compare before replacing them. Needs Essential Provisions with Workplace Mastery on. Applies live.");
+            R("Workers", EnableMasteryStaffing, "Staff by Mastery",
+                "When the game fills a worker slot with a laborer (the + button, an empty-slot click, the Professions screen, farmers), it takes the free laborer with the most mastery in that job, as long as that job is their best. When a worker count goes down, it lets the least experienced worker go. A moved or upgraded building re-hires its own workers first. Otherwise the game chooses as usual. Needs Essential Provisions with Workplace Mastery on. Applies live.");
+
+            // ── Upgrades ─────────────────────────────────────────────────
+            _order = 0;
+            R("Upgrades", HideUpgradeBadgesWithWidgets, "Hide Upgrade Badges with Building Widgets",
+                "When you turn building widgets off (F2 by default), the upgrade badges hide too. Warnings such as fires stay visible. Applies live.");
+            R("Upgrades", EnableAutoUpgradePlus, "Auto-Upgrade by Category",
+                "Choose which kinds of buildings upgrade on their own: click the arrow next to the auto-upgrade lock in the top bar. To set a single building, use the lock button in its window: follow its category, always, or never. The lock still pauses everything, and a building upgrades only once the materials are in stock. Applies live.");
+            void RU(MelonPreferences_Entry<bool> entry, string label, string? tip = null) =>
+                SettingsAPI.Register(id, name, "Upgrades", entry, new SettingsMeta
+                {
+                    Label = label, Tooltip = tip, Order = Next(),
+                    VisibleWhen = () => EnableAutoUpgradePlus.Value,
+                });
+            RU(AutoUpgradeHousing, "Auto-Upgrade Housing", "On by default, as in the game.");
+            RU(AutoUpgradeStorage, "Auto-Upgrade Storage");
+            RU(AutoUpgradeFood, "Auto-Upgrade Food Production");
+            RU(AutoUpgradeResources, "Auto-Upgrade Resource Production");
+            RU(AutoUpgradeDefenses, "Auto-Upgrade Defenses");
+            RU(AutoUpgradeWallsRoads, "Auto-Upgrade Walls and Roads");
+            RU(AutoUpgradeDecorations, "Auto-Upgrade Decorations");
+            RU(AutoUpgradeAmenities, "Auto-Upgrade Amenities and Services");
+            RI("Upgrades", AutoUpgradeMaxSimultaneous, "Upgrades at Once", 1, 20,
+                "Auto-upgrades wait while this many buildings are already upgrading, from gathering materials to finishing. Upgrades you start yourself count toward it but are never blocked. Applies live.");
 
             // ── Forage Calendar ──────────────────────────────────────────
             _order = 0;
@@ -1163,6 +1272,10 @@ namespace FFUIOverhaul
                 "Dice button rerolls the seed within your selected biome instead of forcing Random.");
             R("Game and Map Settings", RememberCustomSettings, "Remember Custom Settings",
                 "Snapshot the Custom Settings panel selections on Confirm and restore on next open.");
+            R("Game and Map Settings", FineCustomSliders, "Finer Custom Settings Sliders",
+                "Adds 0.5×, 0.75× and 2× stops to the resource and wildlife sliders in the custom settings panel, and gives the knowledge-point slider the same stops, from 0.25× to 3×. Every slider shows its multiplier instead of Low, Normal, High, Slow or Fast. A town that uses a new stop needs Keep Clarity to keep it; without it, that setting plays at 1×. Applies the next time you open the New Settlement screen.");
+            R("Game and Map Settings", EditableCustomSettings, "Change Custom Settings Mid-Game",
+                "Makes the tick boxes in the top bar's difficulty window clickable, so you can change a custom game's settings while you play. Most take effect right away; hover a box to see which need a save and reload. Changes are saved with the town. Applies the next time you load a town.");
             R("Game and Map Settings", SyncMapTypeWithRiverPreset, "Sync Map Type with Rivers Restored",
                 "Two-way sync between FF's terrain selector and RR's RiverPreset. Disabled when RR is disabled or set to Custom.");
             // BridgeAnywhere is live — patches re-read the toggle on every

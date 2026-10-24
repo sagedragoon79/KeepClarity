@@ -69,10 +69,12 @@ namespace FFUIOverhaul.UI
 
         private static Camera? FindWorldCamera()
         {
-            // CameraManager.mainCamera is the world/game camera (widgetCamera is
-            // the separate UI camera we deliberately leave untouched).
-            var cm = UnityEngine.Object.FindObjectOfType<CameraManager>();
-            if (cm != null && cm.mainCamera != null) return cm.mainCamera;
+            // GameManager.mainCamera is the world/game camera (widgetCamera is
+            // the separate UI camera we deliberately leave untouched). It is the same
+            // camera as CameraManager.mainCamera (the manager lives on it), and it is a
+            // plain property read: FindObjectOfType<CameraManager>() cost 250-500 ms.
+            var gm = UnitySingleton<GameManager>.Instance;
+            if (gm != null && gm.mainCamera != null) return gm.mainCamera;
             return Camera.main;
         }
 

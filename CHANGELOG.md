@@ -1,5 +1,62 @@
 # Keep Clarity — Changelog
 
+## v1.8.0 (2026-10-24) — Auto-upgrade by category, Staff by Mastery, finer custom settings
+
+### Added
+- **Auto-upgrade by category.** An arrow next to the top bar's auto-upgrade lock
+  opens the game's eight build-menu categories; tick the ones that upgrade on their
+  own. Housing is on by default, as in the game.
+- **Auto-upgrade per building.** A lock button in each building's window, and in
+  the Town Center's, sets that building to follow its category, always upgrade, or
+  never upgrade. The Town Center only auto-upgrades when set there. The setting is
+  saved per town and stays with a building through upgrades and moves.
+- **Upgrades at once.** Auto-upgrades wait while 1 to 20 buildings (default 10)
+  are already upgrading, from gathering materials to finishing. Upgrades you start
+  yourself count but are never blocked. This also applies to houses, which the game
+  never limited. The top-bar lock still pauses everything, a building only starts
+  once its materials are in stock, and it waits while its window is open.
+- **Upgrade badges hide with F2.** Turning building widgets off now hides upgrade
+  badges too. Warnings such as fires stay visible.
+- **Staff by Mastery** (needs Essential Provisions with Workplace Mastery on). When
+  the game fills a worker slot with a laborer, it takes the free laborer with the
+  most mastery in that job, if it's their best job. When a worker count goes down,
+  the least experienced worker leaves, including at hunter cabins, fishing and
+  forager shacks, healer's houses and guard towers. A moved or upgraded building
+  re-hires its own workers first.
+- **Manage Buildings (X): Fruit Trees.** A new type that selects planted fruit
+  trees and fruit trees waiting to be planted, the way Walls selects walls and
+  their build sites. Salvage removes planted trees at once and drops the logs they
+  hold, as it does walls and fences; fruit on the tree drops too, and an arborist
+  with auto-replant replants the spot. While Fruit Trees is picked, trees already
+  marked for culling are outlined.
+- **Manage Buildings: Cancel Build Site.** Cancels every selected build site at
+  once, after a confirmation, and leaves finished buildings and road build sites
+  alone. The game's Salvage only turns on when a finished building is selected.
+- **Finer custom settings sliders.** On the New Settlement screen, the resource
+  and wildlife sliders get 0.5×, 0.75× and 2× between vanilla's None, 0.25×, 1× and
+  3×, and the knowledge-point slider gets 0.25×, 0.5×, 0.75×, 1×, 2× and 3×
+  (vanilla's Slow and Fast are 0.7× and 1.3×). Every slider shows its multiplier,
+  here and in the in-game difficulty window. Save-safe: a town that uses a new stop
+  plays that setting at 1× without Keep Clarity.
+- **Change custom settings mid-game.** In a custom game, the tick boxes in the top
+  bar's difficulty window are clickable, with the setup screen's gold ticks. Disease,
+  Hunger, Crop Disease, Desirability, Spirituality, Raider Attacks and Free Buildings
+  change right away; Animal Attacks fully changes after a save and reload. Each
+  box's tooltip says when its change applies, and changes are saved with the town.
+- All new settings are translated into the 14 other languages.
+
+### Changed
+- **Remember Custom Settings** now saves each slider's multiplier instead of its
+  position, so it survives the new slider stops. Settings it saved before restore
+  correctly.
+
+### Fixed
+- **The auto tech queue is kept per town.** It was tied to the save file's name,
+  so a town's autosaves and manual saves could each see a different queue. Queues
+  saved by earlier versions move over on the first load.
+- Crop-field hotkeys and several other features no longer search the whole scene
+  on each use.
+
 ## v1.7.0 (2026-09-30) — Worker Picker, population cap, tech queue and Pause on Load fixes
 
 ### Added

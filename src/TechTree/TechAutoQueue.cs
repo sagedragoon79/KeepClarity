@@ -74,17 +74,28 @@ namespace FFUIOverhaul.TechTree
             return -1;
         }
 
-        // Persistence format (per-save scoped):
-        //   savefile1=id1,id2|savefile2=id3,id4|...
-        // Without the per-save key, queue entries leaked across saves — the
-        // pref is global to the mod install, not the save.
+        // Persistence format (per-town scoped):
+        //   townKey1=id1,id2|townKey2=id3,id4|...
+        // Without the per-town key, queue entries leaked across towns — the
+        // pref is global to the mod install, not the town. The key is the town's
+        // save folder (SaveIdentity.TownKey), the same for its manual saves and
+        // autosaves. Older versions keyed on the raw SaveManager.activeSaveFileName
+        // ("Town_ts/Town" for a manual save, "Town_ts/AutoSave 1" for an autosave,
+        // null after every autosave), so a queue seemed to vanish between saves;
+        // Load() migrates those legacy entries to the town key.
         private static string _loadedForSave = "__never__";
 
         private static string CurrentSaveName()
         {
             // Empty until the player loads or starts a save (main menu).
-            return SaveManager.activeSaveFileName ?? "";
+            return FFUIOverhaul.Utils.SaveIdentity.TownKey();
         }
+
+        // A legacy per-save entry of this town: its folder, a separator, a save name.
+        private static bool IsLegacyKeyOf(string key, string townKey) =>
+            townKey.Length > 0 && key.Length > townKey.Length
+            && key.StartsWith(townKey, System.StringComparison.Ordinal)
+            && (key[townKey.Length] == '/' || key[townKey.Length] == '\\');
 
         public static void EnsureLoadedForCurrentSave()
         {
@@ -115,17 +126,24 @@ namespace FFUIOverhaul.TechTree
                 return;
             }
 
+            // An entry under the town key wins. Otherwise adopt this town's legacy
+            // per-save entry (non-empty preferred; Save() appends, so the last one is
+            // the most recently written) and re-store it under the town key below.
+            string? current = null, legacy = null;
             foreach (var entry in raw.Split('|'))
             {
                 int eq = entry.IndexOf('=');
                 if (eq <= 0) continue;
                 var key = entry.Substring(0, eq);
-                if (key != _loadedForSave) continue;
                 var ids = entry.Substring(eq + 1);
-                foreach (var part in ids.Split(','))
-                    if (int.TryParse(part.Trim(), out int id)) _queue.Add(id);
-                break;
+                if (key == _loadedForSave) { current = ids; break; }
+                if (IsLegacyKeyOf(key, _loadedForSave) && ids.Trim().Length > 0) legacy = ids;
             }
+            var stored = current ?? legacy;
+            if (stored != null)
+                foreach (var part in stored.Split(','))
+                    if (int.TryParse(part.Trim(), out int id)) _queue.Add(id);
+            if (current == null && legacy != null) Save();   // migrate: write under the town key, drop the legacy entries
 
             // Markers may have been attached (tech tree open) before the queue
             // loaded; refresh now so they appear the instant the queue resolves.
@@ -139,7 +157,8 @@ namespace FFUIOverhaul.TechTree
             var name = CurrentSaveName();
             if (string.IsNullOrEmpty(name)) return; // main menu / no save active
 
-            // Rebuild the dict: keep all other saves' entries, swap in ours.
+            // Rebuild the dict: keep all other towns' entries, swap in ours (and
+            // drop this town's legacy per-save entries, now folded into the town key).
             var raw = FFUIOverhaulMod.TechResearchQueue.Value ?? "";
             var entries = new List<string>();
             if (!string.IsNullOrEmpty(raw) && (raw.IndexOf('|') >= 0 || raw.IndexOf('=') >= 0))
@@ -149,7 +168,7 @@ namespace FFUIOverhaul.TechTree
                     int eq = entry.IndexOf('=');
                     if (eq <= 0) continue;
                     var key = entry.Substring(0, eq);
-                    if (key == name) continue; // we're about to write this one
+                    if (key == name || IsLegacyKeyOf(key, name)) continue; // we're about to write this one
                     entries.Add(entry);
                 }
             }

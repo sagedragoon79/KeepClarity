@@ -87,19 +87,41 @@ namespace FFUIOverhaul
             catch (Exception e) { FFUIOverhaulMod.Log.Warning($"[Cropfield] Clear failed: {e.Message}"); }
         }
 
-        // Resolve fresh per press (keypress only) and pick the active instance.
+        // FindObjectsOfType costs 250-500 ms per call in this game, and it used to run on
+        // EVERY crop hotkey press. Cache the active window instead: reuse it while it is
+        // alive and active, otherwise re-scan at most once per second (null in between).
+        // UICropInfoWindow and UICropInfoWindowGameLayer always share one GameObject (the
+        // game does GetComponent<...> between them), so one cached GameLayer serves both.
+        private const float RescanIntervalSeconds = 1f;
+        private static UICropInfoWindowGameLayer? _cachedWindow;
+        private static float _nextScanTime;
+
         private static UICropInfoWindowGameLayer? FindActiveWindow()
         {
+            // != null is Unity's overloaded compare: also false once the window is destroyed.
+            var cached = _cachedWindow;
+            if (cached != null && cached.gameObject.activeInHierarchy) return cached;
+
+            _cachedWindow = null;
+            float now = Time.realtimeSinceStartup;
+            if (now < _nextScanTime) return null;
+            _nextScanTime = now + RescanIntervalSeconds;
+
             foreach (var w in UnityEngine.Object.FindObjectsOfType<UICropInfoWindowGameLayer>(includeInactive: true))
-                if (w != null && w.gameObject.activeInHierarchy) return w;
+            {
+                if (w != null && w.gameObject.activeInHierarchy)
+                {
+                    _cachedWindow = w;
+                    return w;
+                }
+            }
             return null;
         }
 
         private static UICropInfoWindow? FindCropWindow()
         {
-            foreach (var w in UnityEngine.Object.FindObjectsOfType<UICropInfoWindow>(includeInactive: true))
-                if (w != null && w.gameObject.activeInHierarchy) return w;
-            return null;
+            var layer = FindActiveWindow();
+            return layer != null ? layer.GetComponent<UICropInfoWindow>() : null;
         }
     }
 }

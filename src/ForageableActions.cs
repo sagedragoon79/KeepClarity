@@ -12,34 +12,18 @@ namespace FFUIOverhaul
     /// helper closes that gap by routing R presses through
     /// `UIHarvestableResourceWindow.Relocate()` when a forageable is selected.
     ///
-    /// Type.GetType("Foo, Assembly-CSharp") only works when Foo has no
-    /// namespace AND lives in Assembly-CSharp; FF uses neither guarantee.
-    /// We scan loaded assemblies for the simple type name instead — slow on
-    /// first call, cached after.
+    /// UIHarvestableResourceWindow is referenced directly (typeof). It used to be
+    /// found by scanning every type in every loaded assembly for its simple name,
+    /// which stalled the first hotkey press. The resource types below
+    /// (ForageableResource, TreeResource, ...) are still matched by simple name,
+    /// which sidesteps namespace and assembly questions entirely.
     /// </summary>
     internal static class ForageableActions
     {
-        private static Type? _windowType;
+        private static readonly Type _windowType = typeof(UIHarvestableResourceWindow);
         private static MethodInfo? _windowRelocateMethod;
         private static UnityEngine.Object? _cachedWindow;
         private static bool _typeLookupLogged;
-
-        private static Type? FindTypeByName(string name)
-        {
-            foreach (var asm in AppDomain.CurrentDomain.GetAssemblies())
-            {
-                Type[] types;
-                // GetTypes() throws if any referenced assembly fails to load;
-                // ReflectionTypeLoadException.Types still has the resolved
-                // ones, so use those instead of skipping the whole assembly.
-                try { types = asm.GetTypes(); }
-                catch (ReflectionTypeLoadException e) { types = e.Types; }
-                if (types == null) continue;
-                foreach (var t in types)
-                    if (t != null && t.Name == name) return t;
-            }
-            return null;
-        }
 
         public static bool IsForageable(GameObject? selectedObj)
         {
@@ -105,7 +89,7 @@ namespace FFUIOverhaul
         {
             try
             {
-                if (_cachedWindow == null || _windowType == null) return false;
+                if (_cachedWindow == null) return false;
                 if (_relocateButtonField == null)
                 {
                     _relocateButtonField = _windowType.GetField("relocateButton",
@@ -126,9 +110,6 @@ namespace FFUIOverhaul
         {
             try
             {
-                if (_windowType == null) _windowType = FindTypeByName("UIHarvestableResourceWindow");
-                if (_windowType == null) { FFUIOverhaulMod.Log.Warning("[Forageable] UIHarvestableResourceWindow type not found"); return; }
-
                 // Unity-aware == handles destroyed-but-not-null automatically,
                 // so a stale reference from a prior scene re-resolves cleanly.
                 if (_cachedWindow == null)
@@ -205,8 +186,6 @@ namespace FFUIOverhaul
         {
             try
             {
-                if (_windowType == null) _windowType = FindTypeByName("UIHarvestableResourceWindow");
-                if (_windowType == null) return;
                 if (_cachedWindow == null)
                 {
                     var found = UnityEngine.Object.FindObjectOfType(_windowType);
@@ -263,8 +242,6 @@ namespace FFUIOverhaul
         {
             try
             {
-                if (_windowType == null) _windowType = FindTypeByName("UIHarvestableResourceWindow");
-                if (_windowType == null) return;
                 if (_cachedWindow == null)
                 {
                     var found = UnityEngine.Object.FindObjectOfType(_windowType);

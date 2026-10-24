@@ -1,7 +1,4 @@
-using System;
 using System.Collections.Generic;
-using System.Reflection;
-using HarmonyLib;
 using UnityEngine;
 
 namespace FFUIOverhaul.Snapping
@@ -48,44 +45,31 @@ namespace FFUIOverhaul.Snapping
             return SnapEngine.Apply(draggedProposed, _scratch, canvasRt.rect, threshold);
         }
 
-        // ---- Minimap (reflective soft access; degrades to null if FF renames it) ----
-        // FF's Minimap.instance is FindObjectOfType-backed; the visible widget hangs at
-        // "MiniMap Root" under it. We cache the RectTransform but Unity's == treats a
-        // destroyed object (scene reload) as null, so it transparently re-resolves.
+        // ---- Minimap ----
+        // FF's Minimap.instance is FindObjectOfType-backed (250-500 ms per call while it
+        // finds none); the visible widget hangs at "MiniMap Root" under it. We cache the
+        // RectTransform but Unity's == treats a destroyed object (scene reload) as null,
+        // so it transparently re-resolves. A miss is retried at most once a second, and the
+        // type is referenced directly: AccessTools.TypeByName has no cache (~50 ms per call).
         private static RectTransform? _minimap;
-        private static MethodInfo? _instanceGetter;
-        private static FieldInfo? _instanceField;
-        private static bool _typeMissing;
+        private static float _nextMinimapTry;
 
         private static RectTransform? ResolveMinimap()
         {
             if (_minimap != null) return _minimap;     // null also when the cached object was destroyed
-            if (_typeMissing) return null;
+            float now = Time.realtimeSinceStartup;
+            if (now < _nextMinimapTry) return null;
+            _nextMinimapTry = now + 1f;
             try
             {
-                var t = AccessTools.TypeByName("Minimap");
-                if (t == null) { _typeMissing = true; return null; }
-
-                if (GetStaticInstance(t) is not Component comp || comp == null) return null; // not built yet — retry next drag
+                var comp = Minimap.instance;
+                if (comp == null) return null;         // not built yet — retry shortly
                 var rootTf = comp.transform.Find("MiniMap Root");
                 var pick = rootTf != null ? rootTf : comp.transform;
                 _minimap = pick as RectTransform ?? pick.GetComponent<RectTransform>();
                 return _minimap;
             }
             catch { return null; }
-        }
-
-        private static object? GetStaticInstance(Type t)
-        {
-            const BindingFlags F = BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy;
-            if (_instanceGetter == null && _instanceField == null)
-            {
-                _instanceGetter = t.GetProperty("instance", F)?.GetGetMethod()
-                               ?? t.GetProperty("Instance", F)?.GetGetMethod();
-                if (_instanceGetter == null)
-                    _instanceField = t.GetField("instance", F) ?? t.GetField("Instance", F);
-            }
-            return _instanceGetter != null ? _instanceGetter.Invoke(null, null) : _instanceField?.GetValue(null);
         }
     }
 }

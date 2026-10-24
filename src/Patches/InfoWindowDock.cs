@@ -26,6 +26,7 @@ namespace FFUIOverhaul.Patches
         private static Vector3 _lastAppliedPos;
         private static bool _prevMenuOpen;
         private static UIBuildingWindow? _menuCache;
+        private static float _nextScanTime;
 
         // mainPivot is protected on UIWindow — read it once, reflectively, and cache.
         private static readonly FieldInfo? PivotField =
@@ -110,8 +111,18 @@ namespace FFUIOverhaul.Patches
         {
             if (_menuCache == null)
             {
-                var found = Object.FindObjectsOfType<UIBuildingWindow>(true);
-                if (found.Length > 0) _menuCache = found[0];
+                // The window manager already holds the build menu (set in its Awake), so read
+                // it instead of scanning: FindObjectsOfType costs 250-500 ms in this game.
+                var wm = UnitySingleton<GameManager>.Instance?.uiManager?.windowManager;
+                _menuCache = wm != null ? wm.buildingsWindow : null;
+
+                // Fallback scan, at most once per second so a miss can't hitch every frame.
+                if (_menuCache == null && Time.realtimeSinceStartup >= _nextScanTime)
+                {
+                    _nextScanTime = Time.realtimeSinceStartup + 1f;
+                    var found = Object.FindObjectsOfType<UIBuildingWindow>(true);
+                    if (found.Length > 0) _menuCache = found[0];
+                }
             }
             return _menuCache;
         }

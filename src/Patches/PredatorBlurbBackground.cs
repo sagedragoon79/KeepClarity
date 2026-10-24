@@ -41,8 +41,7 @@ namespace FFUIOverhaul.Patches
 
         private static readonly Dictionary<int, Color> _original = new();
 
-        // Animal Component types resolved ONCE (AccessTools.TypeByName scans all
-        // assemblies, so never call it per-frame).
+        // Animal Component types, built ONCE in AnimalKinds order (see GetKind).
         private static Type?[]? _animalTypes;
 
         private static readonly BindingFlags All =
@@ -119,14 +118,11 @@ namespace FFUIOverhaul.Patches
 
         private static string GetKind(GameObject go)
         {
-            // Resolve the animal Component types once and cache (TypeByName is
-            // an assembly scan — never call it per-frame).
+            // Build the animal Component types once and cache. Direct type references,
+            // in AnimalKinds order: TypeByName is an uncached assembly scan (~50 ms per
+            // call, four calls), which hitched the first predator alert.
             if (_animalTypes == null)
-            {
-                _animalTypes = new Type?[AnimalKinds.Length];
-                for (int i = 0; i < AnimalKinds.Length; i++)
-                    _animalTypes[i] = AccessTools.TypeByName(AnimalKinds[i]);
-            }
+                _animalTypes = new Type?[] { typeof(Wolf), typeof(Bear), typeof(Fox), typeof(Boar) };
             for (int i = 0; i < _animalTypes.Length; i++)
             {
                 var t = _animalTypes[i];
