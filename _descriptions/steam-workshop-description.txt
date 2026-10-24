@@ -1,0 +1,111 @@
+[h1]Keep Clarity[/h1]
+[i]A quality-of-life and interface mod for Farthest Frontier: clearer tooltips, hotkeys for nearly everything, smarter building, upgrade and worker tools, and an in-game settings panel for every mod you run. Every feature is optional and can be turned off in the settings panel.[/i]
+
+[hr][/hr]
+
+[h2]Settings panel (F10)[/h2]
+[list]
+[*]One window for the settings of [b]every[/b] MelonLoader mod you run, with search, plain-language labels and descriptions. No more editing config files.
+[*]Translated into 14 languages besides English.
+[/list]
+
+[h2]Top bar and tooltips[/h2]
+[list]
+[*]Resource tooltips show monthly production and which buildings produce each resource, plus manufacturing time on production tooltips.
+[*]Sand, glass, coal and iron join the top bar, with laborer and builder counts next to your villagers.
+[*]Click a top-bar [b]![/b] warning to silence it until the next month.
+[*]A forage season bar under the season strip shows when each forageable on your map is in season.
+[*]A PLAN button opens SageDragoon's Farthest Frontier Planner in your browser.
+[/list]
+
+[h2]Overlays[/h2]
+[list]
+[*][b]Pinned resources:[/b] pin the resources you care about to a sidebar showing each count against your limit, color-coded by category. Critical items turn red.
+[*][b]Build queue:[/b] the top build sites by priority, highest first.
+[*][b]Tech queue:[/b] your queued research at a glance.
+[*][b]Company roster:[/b] Shift+click a company banner for its roster; Ctrl+click opens its barracks.
+[*]Every overlay can be dragged, snapped into line, scaled and faded, and one hotkey hides them all for clean screenshots.
+[/list]
+
+[h2]Building and construction[/h2]
+[list]
+[*][b]Build priority:[/b] the builder arrows on a build site become a 1–9 priority. Builders serve higher-priority sites first.
+[*][b]Blueprints:[/b] copy a group of placed buildings and stamp the layout elsewhere as build orders.
+[*][b]Manage Buildings (X):[/b] a Fruit Trees type selects planted fruit trees and fruit-tree build sites. Salvage removes planted trees at once and drops their wood, as it does walls and fences. A Cancel Build Site button cancels every selected build site at once and leaves finished buildings alone.
+[*]Each tile in the build menu shows how many you've placed, with arrows to cycle the camera through them.
+[*]Road length counter while you drag a road, and an optional Bridges Anywhere mode for dry ravines and high banks.
+[/list]
+
+[h2]Upgrades[/h2]
+[list]
+[*][b]Auto-upgrade any kind of building:[/b] the arrow next to the top bar's auto-upgrade lock lists the game's eight build categories. Tick the ones that upgrade on their own.
+[*][b]Per building:[/b] a lock button in each building's window sets it to follow its category, always upgrade, or never upgrade.
+[*][b]Upgrades at once:[/b] cap how many buildings auto-upgrade at the same time, from 1 to 20. Your own upgrades are never blocked.
+[*]Turning building widgets off (F2) hides upgrade badges too.
+[/list]
+
+[h2]Workers (best with Essential Provisions)[/h2]
+[list]
+[*][b]Worker Picker:[/b] right-click any worker slot to choose who works there, even when laborers are busy.
+[*][b]Mastery everywhere:[/b] the picker shows each villager's top jobs and sorts by mastery, and every worker slot shows its worker's mastery.
+[*][b]Staff by Mastery:[/b] new hires are the laborers with the most mastery in the job, the least experienced worker leaves first, and moved or upgraded buildings re-hire their own crew.
+[*]The villager window shows work bonuses, and a sick villager's real cure odds with the treatment that helps.
+[/list]
+
+[h2]Research[/h2]
+[list]
+[*]Press [b]Q[/b] on a tech in the tech tree to queue it. Keep Clarity spends knowledge points on the queue as they come in, researching any missing prerequisites first. Each town keeps its own queue.
+[/list]
+
+[h2]Hotkeys[/h2]
+[list]
+[*][b]Building windows:[/b] upgrade, relocate, toggle production, salvage, cycle through buildings of the same type, move the work area.
+[*][b]Build sites:[/b] cancel, pause construction, prioritize, add or remove builders.
+[*][b]Forageables and crop fields:[/b] relocate, harvest, prioritize, cull fruit trees; copy and paste crop settings, expand a field.
+[*][b]Dialogs:[/b] confirm and cancel from the keyboard. Escape closes the top-most window first.
+[*]Every hotkey can be changed in the settings panel, and the game's own shortcuts don't fire while a window is using the key.
+[/list]
+
+[h2]New game and game flow[/h2]
+[list]
+[*][b]Finer custom settings:[/b] resource and wildlife sliders get None, 0.25×, 0.5×, 0.75×, 1×, 2× and 3×; knowledge points get 0.25× to 3×. Every slider shows its multiplier instead of Low, Normal or High.
+[*][b]Change custom settings mid-game:[/b] in a custom game, the tick boxes in the top bar's difficulty window work. Hover one to see whether it changes right away or after a reload.
+[*]Remember your custom settings between games, keep your map type when you reroll the seed, and sync the terrain with Rivers Restored.
+[*]Double-click a save to load it, pause automatically once a save loads, skip the start-of-game cinematic, set any population cap, and get a warning before traders leave.
+[/list]
+
+[h2]Visuals[/h2]
+[list]
+[*][b]Crisp Mode:[/b] a light sharpen and vibrance pass on the world, with the interface untouched.
+[*][b]Building color variety:[/b] a subtle weathered tint per building, so rows of the same building don't look stamped.
+[/list]
+
+[hr][/hr]
+
+[h2]Requirements[/h2]
+[list]
+[*][b]MelonLoader[/b] for Farthest Frontier (Mono). Required.
+[*][b]Essential Provisions[/b]: optional. It adds Workplace Mastery, which the mastery features read, and the villager cure odds.
+[/list]
+
+[h2]Installation[/h2]
+[olist]
+[*]Install MelonLoader for Farthest Frontier and run the game once.
+[*]Subscribe here, or copy [b]KeepClarity.dll[/b] from GitHub into [b]...\Farthest Frontier (Mono)\Mods\[/b].
+[*]Launch the game and press [b]F10[/b] to open the settings panel.
+[/olist]
+
+[h2]Compatibility[/h2]
+[list]
+[*]Safe to add to an existing save.
+[*]If you remove it, towns that use the finer custom slider stops play those settings at 1×.
+[*]Made to work alongside SageDragoon's other mods, including Essential Provisions, Rivers Restored, Warden of the Wilds and Tended Wilds.
+[/list]
+
+[h2]Links[/h2]
+[list]
+[*]Source and releases: [url=https://github.com/sagedragoon79/KeepClarity]github.com/sagedragoon79/KeepClarity[/url]
+[*]Farthest Frontier Planner: [url=https://sagedragoon79.github.io/FarthestFrontierPlanner/]sagedragoon79.github.io/FarthestFrontierPlanner[/url]
+[/list]
+
+Made by SageDragoon. Feedback and bug reports are welcome in the comments or on GitHub.

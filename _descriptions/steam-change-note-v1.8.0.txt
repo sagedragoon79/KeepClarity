@@ -1,0 +1,34 @@
+[h1]Keep Clarity v1.8.0[/h1]
+
+[h2]Upgrades[/h2]
+[list]
+[*][b]Auto-upgrade any kind of building.[/b] Click the new arrow next to the auto-upgrade lock in the top bar and tick the categories that upgrade on their own. Housing stays on by default, as in the game.
+[*][b]Per-building control.[/b] A lock button in each building's window, and in the Town Center's, sets it to follow its category, always upgrade, or never upgrade. It's saved per town and kept through upgrades and moves.
+[*][b]Upgrades at once.[/b] Limit how many buildings auto-upgrade at the same time, from 1 to 20 (default 10). Your own upgrades are never blocked.
+[*]Turning building widgets off (F2) now hides upgrade badges too. Warnings such as fires stay visible.
+[/list]
+
+[h2]Workers[/h2]
+[list]
+[*][b]Staff by Mastery[/b] (needs Essential Provisions with Workplace Mastery). New hires are the free laborers with the most mastery in the job, and when a building loses a worker, the least experienced one leaves. Moved and upgraded buildings re-hire their own workers first.
+[/list]
+
+[h2]Manage Buildings (X)[/h2]
+[list]
+[*][b]Fruit Trees.[/b] A new type that selects planted fruit trees and fruit-tree build sites. Salvage removes planted trees at once and drops their wood, as it does walls and fences. Their fruit drops too, and an arborist with auto-replant replants the spot.
+[*][b]Cancel Build Site.[/b] Cancel every selected build site at once, such as a whole fence line, without touching finished buildings.
+[/list]
+
+[h2]Custom settings[/h2]
+[list]
+[*][b]Finer sliders.[/b] Resource and wildlife sliders now have None, 0.25×, 0.5×, 0.75×, 1×, 2× and 3×, and the knowledge-point slider has 0.25× to 3×. Every slider shows its real multiplier instead of Low, Normal or High.
+[*][b]Change them mid-game.[/b] In a custom game, the tick boxes in the top bar's difficulty window now work. Most changes apply right away; hover a box to see which need a save and reload.
+[/list]
+
+[h2]Fixes[/h2]
+[list]
+[*]The auto tech queue is now kept per town, so a town's autosaves and manual saves share one queue. Queues from earlier versions carry over.
+[*]Several features no longer search the whole scene each time you use them.
+[/list]
+
+[i]Towns that use the new slider stops need Keep Clarity to keep those settings; without it, they play at 1×.[/i]
