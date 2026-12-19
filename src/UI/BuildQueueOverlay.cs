@@ -40,6 +40,8 @@ namespace FFUIOverhaul.UI
         private GameObject? _header;
         private GameObject? _body;
         private TextMeshProUGUI? _contentText;
+        private TextMeshProUGUI? _headerLabel;
+        private TextMeshProUGUI? _tabLabel;
         private DraggablePanel? _expandedDrag;
         private DraggablePanel? _collapsedDrag;
         private OverlayGrowDirection _lastGrowDir = (OverlayGrowDirection)(-1);
@@ -107,7 +109,12 @@ namespace FFUIOverhaul.UI
             if (!_initialized)
             {
                 if (!wantVisible) return; // build lazily on first enable
-                try { Build(); _initialized = true; }
+                try
+                {
+                    Build();
+                    _initialized = true;
+                    Localization.KcLoc.LanguageChanged += ApplyLanguage;
+                }
                 catch (Exception e)
                 {
                     FFUIOverhaulMod.Log.Warning($"[BuildQueueOverlay] Build failed: {e.Message}\n{e.StackTrace}");
@@ -171,7 +178,11 @@ namespace FFUIOverhaul.UI
             // progress) so idle map objects don't flood the list.
             GatherSites(_rows, showSalvage, FFUIOverhaulMod.BuildQueueShowExcavation?.Value ?? true);
 
-            if (_rows.Count == 0) { _contentText.text = "<i>No active build sites</i>"; return; }
+            if (_rows.Count == 0)
+            {
+                _contentText.text = "<i>" + Localization.KcLoc.Tr("KeepClarity/buildqueue/empty", "No active build sites") + "</i>";
+                return;
+            }
 
             _rows.Sort(CompareRows);
             var sb = _sb; sb.Clear();
@@ -185,7 +196,9 @@ namespace FFUIOverhaul.UI
                 if (i < shown - 1) sb.AppendLine();
             }
             if (_rows.Count > shown)
-                sb.Append($"\n<size=10><i>+{_rows.Count - shown} more…</i></size>");
+                sb.Append("\n<size=10><i>")
+                  .Append(Localization.KcLoc.Format("KeepClarity/buildqueue/more", "+{0} more…", _rows.Count - shown))
+                  .Append("</i></size>");
             _contentText.text = sb.ToString();
         }
 
@@ -193,8 +206,10 @@ namespace FFUIOverhaul.UI
         {
             switch (kind)
             {
-                case QueueKind.Salvage:    return "<color=#c98a5a>[SALV]</color>";
-                case QueueKind.Excavation: return "<color=#9a9ac0>[EXC]</color>";
+                case QueueKind.Salvage:
+                    return "<color=#c98a5a>[" + Localization.KcLoc.Tr("KeepClarity/buildqueue/tagSalvage", "SALV") + "]</color>";
+                case QueueKind.Excavation:
+                    return "<color=#9a9ac0>[" + Localization.KcLoc.Tr("KeepClarity/buildqueue/tagExcavation", "EXC") + "]</color>";
                 default:                   return "<color=#d8a93a>P" + prio + "</color>";
             }
         }
@@ -239,7 +254,7 @@ namespace FFUIOverhaul.UI
                             int w = Reservers(s);
                             float p = SafeProgress(s);
                             if (w <= 0 && !(p > 0f)) continue;    // active only
-                            rows.Add(new QueueRow { Kind = QueueKind.Salvage, Name = ExcName(s.gameObject, "Abandoned Camp"), Priority = 0, Workers = w, Progress = p });
+                            rows.Add(new QueueRow { Kind = QueueKind.Salvage, Name = CampName(s.gameObject), Priority = 0, Workers = w, Progress = p });
                         }
                 }
 
@@ -254,7 +269,7 @@ namespace FFUIOverhaul.UI
                             int w = Reservers(s);
                             float p = SafeProgress(s);
                             if (w <= 0 && !(p > 0f)) continue;    // active only
-                            rows.Add(new QueueRow { Kind = QueueKind.Excavation, Name = ExcName(s.gameObject, "Relic Ruins"), Priority = 0, Workers = w, Progress = p });
+                            rows.Add(new QueueRow { Kind = QueueKind.Excavation, Name = RuinsName(s.gameObject), Priority = 0, Workers = w, Progress = p });
                         }
                 }
             }
@@ -283,19 +298,71 @@ namespace FFUIOverhaul.UI
             catch { return fallback; }
         }
 
+        // Camps and ruins: in English, the object's own name; in other languages, the
+        // game's name for the kind of site (its map widget uses the same terms).
+        private static string CampName(GameObject go)
+        {
+            string fallback = Localization.KcLoc.Tr("KeepClarity/buildqueue/abandonedCamp", "Abandoned Camp");
+            return Localization.KcLoc.IsEnglish
+                ? ExcName(go, fallback)
+                : Localization.GameText.Term("ResourceInfo_Title_SalvageSite", fallback);
+        }
+
+        private static string RuinsName(GameObject go)
+        {
+            string fallback = Localization.KcLoc.Tr("KeepClarity/buildqueue/relicRuins", "Relic Ruins");
+            return Localization.KcLoc.IsEnglish
+                ? ExcName(go, fallback)
+                : Localization.GameText.Term("ResourceInfo_Title_Excavation", fallback);
+        }
+
         private static string SiteName(BuildSiteResource bs)
         {
+            string fallback = Localization.KcLoc.Tr("KeepClarity/buildqueue/buildSite", "Build Site");
             try
             {
                 var prefab = bs.prefabToConstruct;
+
+                // The game's name for what's being built, as it titles the build site.
+                var building = prefab != null ? prefab.GetComponent<Building>() : null;
+                if (building != null)
+                {
+                    string name = Localization.GameText.Building(building.buildingDataRecordName, "");
+                    if (name.Length > 0) return name;
+                }
+
+                // A salvage site has nothing to build: name the building coming down.
+                if (prefab == null && SalvageTarget(bs) is Resource target && !string.IsNullOrEmpty(target.displayName))
+                    return target.displayName;
+
                 string raw = prefab != null ? prefab.name : bs.buildGroup;
-                if (string.IsNullOrEmpty(raw)) return "Build Site";
+                if (string.IsNullOrEmpty(raw)) return fallback;
                 raw = raw.Replace("(Clone)", "").Trim();
                 raw = _trailingVariant.Replace(raw, "");
                 raw = raw.Replace('_', ' ').Trim();
-                return raw.Length == 0 ? "Build Site" : raw;
+                return raw.Length == 0 ? fallback : raw;
             }
-            catch { return "Build Site"; }
+            catch { return fallback; }
+        }
+
+        private static Resource? SalvageTarget(BuildSiteResource bs)
+        {
+            try
+            {
+                if (!_cdResolved) { _cdResolved = true; _constructionDataField = AccessTools.Field(typeof(BuildSiteResource), "constructionData"); }
+                if (_constructionDataField == null) return null;
+                var cd = (ConstructionData)_constructionDataField.GetValue(bs);
+                return cd.sceneObject != null ? cd.sceneObject.GetComponent<Resource>() : null;
+            }
+            catch { return null; }
+        }
+
+        /// <summary>Re-applies the header and tab text after a language change.</summary>
+        private void ApplyLanguage()
+        {
+            if (_headerLabel != null) _headerLabel.text = Localization.KcLoc.Tr("KeepClarity/buildqueue/title", "BUILD QUEUE");
+            if (_tabLabel != null) _tabLabel.text = Localization.KcLoc.Tr("KeepClarity/buildqueue/tab", "BUILD");
+            if (_initialized) RefreshDisplay();
         }
 
         private void Build()
@@ -358,9 +425,12 @@ namespace FFUIOverhaul.UI
             hlg.childForceExpandWidth = false;
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
-            var headerLabel = NewText(header, "HeaderLabel", "BUILD QUEUE", 14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
+            var headerLabel = NewText(header, "HeaderLabel", Localization.KcLoc.Tr("KeepClarity/buildqueue/title", "BUILD QUEUE"),
+                14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
             if (FFNativeAssets.FontTitle != null) headerLabel.font = FFNativeAssets.FontTitle;
             headerLabel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            _headerLabel = headerLabel;
+            OverlayLayout.FitOneLine(headerLabel, 9f);
             NewArrowButton(header, "CollapseBtn", 180f, 22, ToggleCollapse); // chevron toward left edge
 
             var bodyGo = NewChild(_expandedPanel, "Body");
@@ -390,8 +460,11 @@ namespace FFUIOverhaul.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(ToggleCollapse);
 
-            var label = NewText(_collapsedTab, "Label", "BUILD", 11, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
+            var label = NewText(_collapsedTab, "Label", Localization.KcLoc.Tr("KeepClarity/buildqueue/tab", "BUILD"),
+                11, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
             if (FFNativeAssets.FontTitle != null) label.font = FFNativeAssets.FontTitle;
+            _tabLabel = label;
+            OverlayLayout.FitOneLine(label, 7f);
             var lrt = label.rectTransform;
             lrt.anchorMin = new Vector2(0.5f, 0.5f);
             lrt.anchorMax = new Vector2(0.5f, 0.5f);

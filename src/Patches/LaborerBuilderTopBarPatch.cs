@@ -106,10 +106,12 @@ namespace FFUIOverhaul.Patches
             {
                 tooltip.toolTipRowKeyNames.Clear();
                 tooltip.toolTipRowValues.Clear();
-                tooltip.AddKeyValue("Laborers", $"{laborers}  (rec: {recLaborers})");
-                tooltip.AddKeyValue("Builders", $"{builders}  (rec: {recBuilders})");
+                tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/laborers", "Laborers"),
+                    Localization.KcLoc.Format("KeepClarity/topbar/countRec", "{0}  (rec: {1})", laborers, recLaborers));
+                tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/builders", "Builders"),
+                    Localization.KcLoc.Format("KeepClarity/topbar/countRec", "{0}  (rec: {1})", builders, recBuilders));
                 tooltip.AddKeyValue("", "");
-                tooltip.AddKeyValue("Red = below recommended", "");
+                tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/redBelow", "Red = below recommended"), "");
             }
         }
     }

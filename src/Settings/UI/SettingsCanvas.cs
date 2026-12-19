@@ -89,8 +89,28 @@ namespace FFUIOverhaul.Settings.UI
         /// KcLoc when the game language changes: the mod list rebuilds its names
         /// and the detail panel rebuilds its sections/labels (Select() early-outs
         /// on the same mod, so a plain reopen kept stale labels — this doesn't).</summary>
+        // Window text set once at build time (title, buttons, prompts), with how to
+        // make it. OnLanguageChanged makes it again in the new language.
+        private static readonly System.Collections.Generic.List<System.Collections.Generic.KeyValuePair<TMP_Text, Func<string>>> _chrome = new();
+
+        /// <summary>Sets <paramref name="text"/> from <paramref name="make"/> and keeps
+        /// it current through language changes.</summary>
+        internal static void BindText(TMP_Text? text, Func<string> make)
+        {
+            if (text == null) return;
+            text.text = make();
+            _chrome.Add(new System.Collections.Generic.KeyValuePair<TMP_Text, Func<string>>(text, make));
+        }
+
+        /// <summary>BindText for the label of a button made by <see cref="NewButton"/>.</summary>
+        internal static void BindButton(GameObject button, Func<string> make) =>
+            BindText(button.GetComponentInChildren<TMP_Text>(true), make);
+
         public static void OnLanguageChanged()
         {
+            _chrome.RemoveAll(c => c.Key == null);
+            foreach (var c in _chrome) c.Key.text = c.Value();
+
             if (_instance == null) return;
             try
             {
@@ -294,7 +314,7 @@ namespace FFUIOverhaul.Settings.UI
             titleGo.transform.SetParent(dlgGo.transform, false);
             var title = titleGo.AddComponent<TextMeshProUGUI>();
             if (FFNativeAssets.FontHeader != null) title.font = FFNativeAssets.FontHeader;
-            title.text = "Unsaved Changes";
+            BindText(title, () => Localization.KcLoc.Tr("KeepClarity/panel/unsavedTitle", "Unsaved Changes"));
             title.fontSize = 22;
             title.color = FFNativeAssets.WarningAmber;
             title.characterSpacing = 3f;
@@ -311,7 +331,9 @@ namespace FFUIOverhaul.Settings.UI
             bodyGo.transform.SetParent(dlgGo.transform, false);
             var body = bodyGo.AddComponent<TextMeshProUGUI>();
             if (FFNativeAssets.FontBody != null) body.font = FFNativeAssets.FontBody;
-            body.text = "Settings have changed but haven't been saved.\nClose anyway?";
+            BindText(body, () =>
+                Localization.KcLoc.Tr("KeepClarity/panel/unsavedBody1", "Settings have changed but haven't been saved.") + "\n" +
+                Localization.KcLoc.Tr("KeepClarity/panel/unsavedBody2", "Close anyway?"));
             body.fontSize = 14;
             body.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
             body.color = FFNativeAssets.TextPrimary;
@@ -328,6 +350,7 @@ namespace FFUIOverhaul.Settings.UI
             {
                 if (_unsavedPrompt != null) _unsavedPrompt.SetActive(false);
             }, fancy: true);
+            BindButton(cancelBtn, () => Localization.KcLoc.Tr("KeepClarity/panel/cancel", "Cancel"));
             var crt = cancelBtn.GetComponent<RectTransform>();
             crt.anchorMin = new Vector2(0, 0);
             crt.anchorMax = new Vector2(0, 0);
@@ -340,6 +363,7 @@ namespace FFUIOverhaul.Settings.UI
                 if (_unsavedPrompt != null) _unsavedPrompt.SetActive(false);
                 Close();
             }, fancy: true);
+            BindButton(closeAnywayBtn, () => Localization.KcLoc.Tr("KeepClarity/panel/closeAnyway", "Close Anyway"));
             var carT = closeAnywayBtn.GetComponent<RectTransform>();
             carT.anchorMin = new Vector2(1, 0);
             carT.anchorMax = new Vector2(1, 0);
@@ -377,6 +401,7 @@ namespace FFUIOverhaul.Settings.UI
             // Title text — FF's medieval headline font (FePIrm27C). Match the
             // size FF uses for its big window titles ("Buildings", "Reports").
             _headerLabel = NewHeaderText("HeaderLabel", header.transform, "Keep Clarity — Mod Settings", 26);
+            BindText(_headerLabel, () => Localization.KcLoc.Tr("KeepClarity/panel/title", "Keep Clarity — Mod Settings"));
             _headerLabel.characterSpacing = 4f;
             var labelRT = _headerLabel.rectTransform;
             labelRT.anchorMin = new Vector2(0, 0);
@@ -490,6 +515,7 @@ namespace FFUIOverhaul.Settings.UI
                 if (_isDirty) ShowUnsavedPrompt();
                 else Close();
             }, fancy: true);
+            BindButton(closeBtn, () => Localization.KcLoc.Tr("KeepClarity/panel/close", "Close"));
             var cbRT = closeBtn.GetComponent<RectTransform>();
             cbRT.anchorMin = new Vector2(1, 0.5f);
             cbRT.anchorMax = new Vector2(1, 0.5f);
@@ -505,6 +531,7 @@ namespace FFUIOverhaul.Settings.UI
                 _isDirty = false;
                 StartCoroutine(FadeSaveButtonToGreen());
             }, fancy: true);
+            BindButton(saveBtn, () => Localization.KcLoc.Tr("KeepClarity/panel/save", "Save"));
             var sbRT = saveBtn.GetComponent<RectTransform>();
             sbRT.anchorMin = new Vector2(1, 0.5f);
             sbRT.anchorMax = new Vector2(1, 0.5f);
@@ -523,6 +550,7 @@ namespace FFUIOverhaul.Settings.UI
             {
                 ReloadRegistrations();
             }, fancy: false);
+            BindButton(reloadBtn, () => Localization.KcLoc.Tr("KeepClarity/panel/reload", "Reload"));
             var rbRT = reloadBtn.GetComponent<RectTransform>();
             rbRT.anchorMin = new Vector2(1, 0.5f);
             rbRT.anchorMax = new Vector2(1, 0.5f);
@@ -606,7 +634,8 @@ namespace FFUIOverhaul.Settings.UI
             txt.fontSize = 17;
             txt.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
             txt.color = FFNativeAssets.WarningAmber;
-            txt.text = "Changes have been made that require a restart of Farthest Frontier to take effect";
+            BindText(txt, () => Localization.KcLoc.Tr("KeepClarity/panel/restartBanner",
+                "Changes have been made that require a restart of Farthest Frontier to take effect"));
             txt.alignment = TextAlignmentOptions.MidlineLeft;
             // TMP outline for an extra hint of depth around the amber text.
             txt.outlineColor = new Color(0.20f, 0.10f, 0f, 1f);

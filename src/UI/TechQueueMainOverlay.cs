@@ -44,6 +44,8 @@ namespace FFUIOverhaul.UI
         private GameObject? _body;
         private OverlayGrowDirection _lastGrowDir = (OverlayGrowDirection)(-1);
         private TextMeshProUGUI? _contentText;
+        private TextMeshProUGUI? _headerLabel;
+        private TextMeshProUGUI? _tabLabel;
         private DraggablePanel? _expandedDrag;
         private DraggablePanel? _collapsedDrag;
         private readonly System.Collections.Generic.List<Image> _opacityImages = new();
@@ -56,7 +58,13 @@ namespace FFUIOverhaul.UI
         {
             if (!_initialized)
             {
-                try { Build(); _initialized = true; RefreshDisplay(); }
+                try
+                {
+                    Build();
+                    _initialized = true;
+                    Localization.KcLoc.LanguageChanged += ApplyLanguage;
+                    RefreshDisplay();
+                }
                 catch (Exception e)
                 {
                     FFUIOverhaulMod.Log.Warning($"[TechQueueOverlay] Build failed: {e.Message}\n{e.StackTrace}");
@@ -90,8 +98,9 @@ namespace FFUIOverhaul.UI
             var sb = new StringBuilder();
             if (TechAutoQueue.Count == 0)
             {
-                sb.AppendLine("<i>Queue empty</i>");
-                sb.Append("<size=10>Open tech tree, hover a node, press Q.</size>");
+                sb.AppendLine("<i>" + Localization.KcLoc.Tr("KeepClarity/techqueue/empty", "Queue empty") + "</i>");
+                sb.Append("<size=10>" + Localization.KcLoc.Tr("KeepClarity/techqueue/emptyHint",
+                    "Open the tech tree, hover a tech, and press Q.") + "</size>");
             }
             else
             {
@@ -103,14 +112,14 @@ namespace FFUIOverhaul.UI
                     int id = ids[i];
                     string name = ResolveTechName(tm, id);
                     string suffix = "";
-                    if (tm != null && tm.GetTechTreeNodeData(id, out _, out _, out var state, out int numRanks, out int curRank, out _, out _))
+                    if (tm != null && Utils.TechNodeCompat.Get(tm, id, out var state, out int numRanks, out int curRank, out _))
                     {
                         suffix = state switch
                         {
                             TechTreeNodeData.State.Active => " <color=#7fbf7f>✓</color>",
                             TechTreeNodeData.State.PrereqsMet => $"  <color=#aaa>{curRank}/{numRanks}</color>",
-                            TechTreeNodeData.State.Unlocked => "  <color=#888>(prereq)</color>",
-                            TechTreeNodeData.State.Unknown => "  <color=#666>(locked)</color>",
+                            TechTreeNodeData.State.Unlocked => "  <color=#888>" + Localization.KcLoc.Tr("KeepClarity/techqueue/prereq", "(prereq)") + "</color>",
+                            TechTreeNodeData.State.Unknown => "  <color=#666>" + Localization.KcLoc.Tr("KeepClarity/techqueue/locked", "(locked)") + "</color>",
                             _ => ""
                         };
                     }
@@ -122,22 +131,29 @@ namespace FFUIOverhaul.UI
         }
 
         /// <summary>
-        /// Resolve a tech node id to its display name. GetTechName() already
-        /// returns the readable name in this build (e.g. "Mining", "Forging") —
-        /// trying to run it back through LocalizationManager.Localize wraps the
-        /// result in "Localization tag not found 'X'!" because the name isn't a
-        /// valid loc key. So we use it raw.
+        /// Resolve a tech node id to its display name: the tech tree's own
+        /// translated title ("TechTree_Tech" + 3-digit id, as TechTreeNode.Awake
+        /// builds it), else GetTechName()'s raw English name (e.g. "Mining").
+        /// The raw name isn't a loc key, so it never goes through Localize.
         /// </summary>
-        private static string ResolveTechName(TechTreeManager? tm, int id)
+        internal static string ResolveTechName(TechTreeManager? tm, int id)
         {
             if (tm == null || tm.techTreeNodeData == null) return $"#{id}";
             foreach (var n in tm.techTreeNodeData)
             {
                 if (n == null || n.GetId() != id) continue;
                 var name = n.GetTechName();
-                return string.IsNullOrEmpty(name) ? $"#{id}" : name;
+                return Localization.GameText.Tech(id, string.IsNullOrEmpty(name) ? $"#{id}" : name);
             }
             return $"#{id}";
+        }
+
+        /// <summary>Re-applies the header and tab text after a language change.</summary>
+        private void ApplyLanguage()
+        {
+            if (_headerLabel != null) _headerLabel.text = Localization.KcLoc.Tr("KeepClarity/techqueue/title", "TECH QUEUE");
+            if (_tabLabel != null) _tabLabel.text = Localization.KcLoc.Tr("KeepClarity/techqueue/tab", "TECH");
+            RefreshDisplay();
         }
 
         private void Build()
@@ -263,9 +279,12 @@ namespace FFUIOverhaul.UI
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
 
-            var headerLabel = NewText(header, "HeaderLabel", "TECH QUEUE", 14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
+            var headerLabel = NewText(header, "HeaderLabel", Localization.KcLoc.Tr("KeepClarity/techqueue/title", "TECH QUEUE"),
+                14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
             if (FFNativeAssets.FontTitle != null) headerLabel.font = FFNativeAssets.FontTitle;
             headerLabel.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
+            _headerLabel = headerLabel;
+            OverlayLayout.FitOneLine(headerLabel, 9f);
 
             // Collapse button — chevron pointing LEFT, since this panel
             // collapses toward the left edge of the screen.
@@ -306,8 +325,11 @@ namespace FFUIOverhaul.UI
             // Rotate the label -90° so "TECH" reads top-to-bottom along the
             // narrow tab. Pre-rotation rect is wide-and-short (TabHeight × TabWidth);
             // after rotation it visually occupies the tall-and-narrow tab.
-            var label = NewText(_collapsedTab, "Label", "TECH", 11, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
+            var label = NewText(_collapsedTab, "Label", Localization.KcLoc.Tr("KeepClarity/techqueue/tab", "TECH"),
+                11, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
             if (FFNativeAssets.FontTitle != null) label.font = FFNativeAssets.FontTitle;
+            _tabLabel = label;
+            OverlayLayout.FitOneLine(label, 7f);
             var lrt = label.rectTransform;
             lrt.anchorMin = new Vector2(0.5f, 0.5f);
             lrt.anchorMax = new Vector2(0.5f, 0.5f);

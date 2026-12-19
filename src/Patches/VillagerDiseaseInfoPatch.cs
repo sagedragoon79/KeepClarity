@@ -101,8 +101,17 @@ namespace FFUIOverhaul.Patches
                 if (_epBestCase?.Invoke(null, new object[] { villager }) is float[] bc && idx < bc.Length) best = bc[idx];
 
                 // Intrinsic cure paths take priority over the (possibly high) live number.
-                if (method == "Incurable") { AddRow(provider, Red, "Treatment: Death"); AddRow(provider, Gray, "#GoneTooSoon"); return; }
-                if (method == "SelfResolving") { AddRow(provider, Green, "Resolves on its own"); return; }
+                if (method == "Incurable")
+                {
+                    AddRow(provider, Red, Localization.KcLoc.Tr("KeepClarity/disease/death", "Treatment: Death"));
+                    AddRow(provider, Gray, Localization.KcLoc.Tr("KeepClarity/disease/goneTooSoon", "#GoneTooSoon"));
+                    return;
+                }
+                if (method == "SelfResolving")
+                {
+                    AddRow(provider, Green, Localization.KcLoc.Tr("KeepClarity/disease/selfResolving", "Resolves on its own"));
+                    return;
+                }
 
                 // Actively recovering under current care — show the live odds, but only
                 // when they actually round to >=1%. A healer-curable disease left UNTREATED
@@ -113,7 +122,8 @@ namespace FFUIOverhaul.Patches
                 int pPct = (int)Math.Round(p, MidpointRounding.AwayFromZero);
                 if (oPct >= 1 || pPct >= 1)
                 {
-                    AddRow(provider, Amber, oPct + "% to recover (" + pPct + "% per check)");
+                    AddRow(provider, Amber, Localization.KcLoc.Format("KeepClarity/disease/odds",
+                        "{0}% to recover ({1}% per check)", oPct, pPct));
                     return;
                 }
 
@@ -126,8 +136,10 @@ namespace FFUIOverhaul.Patches
                 // "non-lethal" ones bedridden the villager for the disease's full duration
                 // AND can progress to a deadly follow-on (broken bone → infection), so we
                 // always show the treatment nudge here — no "Minor" de-emphasis.
-                AddRow(provider, Teal, "Treatment: " + ActionFor(method));
-                if (best >= 0f) AddRow(provider, Amber, "Recovery: " + best.ToString("0") + "% If Treated");
+                AddRow(provider, Teal, Localization.KcLoc.Format("KeepClarity/disease/treatment", "Treatment: {0}", ActionFor(method)));
+                if (best >= 0f)
+                    AddRow(provider, Amber, Localization.KcLoc.Format("KeepClarity/disease/ifTreated",
+                        "Recovery: {0}% If Treated", best.ToString("0")));
             }
             catch (Exception e)
             {
@@ -142,14 +154,17 @@ namespace FFUIOverhaul.Patches
         // tokens fall through to a generic prompt.
         private static string ActionFor(string method) => method switch
         {
-            "Diet"     => "Eat Fruit & Vegetables",
-            "Water"    => "Provide Clean Water",
-            "Thirst"   => "Provide Access To Water",
-            "Warmth"   => "Heat Their Shelter",
-            "Soap"     => "Provide Soap",         // residences must stock soap (hygiene gate)
-            "Healer"   => "Healer's House",      // curable at a basic (T1) Healer's House
-            "Hospital" => "Hospital + Medicine", // needs the T2 Hospital + stocked Medicine
-            _          => "Needs Treatment",
+            "Diet"     => Localization.KcLoc.Tr("KeepClarity/disease/action/Diet", "Eat Fruit & Vegetables"),
+            "Water"    => Localization.KcLoc.Tr("KeepClarity/disease/action/Water", "Provide Clean Water"),
+            "Thirst"   => Localization.KcLoc.Tr("KeepClarity/disease/action/Thirst", "Provide Access To Water"),
+            "Warmth"   => Localization.KcLoc.Tr("KeepClarity/disease/action/Warmth", "Heat Their Shelter"),
+            // residences must stock soap (hygiene gate)
+            "Soap"     => Localization.KcLoc.Tr("KeepClarity/disease/action/Soap", "Provide Soap"),
+            // curable at a basic (T1) Healer's House
+            "Healer"   => Localization.KcLoc.Tr("KeepClarity/disease/action/Healer", "Healer's House"),
+            // needs the T2 Hospital + stocked Medicine
+            "Hospital" => Localization.KcLoc.Tr("KeepClarity/disease/action/Hospital", "Hospital + Medicine"),
+            _          => Localization.KcLoc.Tr("KeepClarity/disease/action/Other", "Needs Treatment"),
         };
 
         private static string GetLocalizedName(DiseaseComponent dc)

@@ -9,7 +9,7 @@ using FFUIOverhaul.Utils;
 using FFUIOverhaul.TechTree;
 using FFUIOverhaul.Settings;
 
-[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.8.0", "sagedragoon79")]
+[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.9.0", "sagedragoon79")]
 [assembly: MelonGame("Crate Entertainment", "Farthest Frontier")]
 
 namespace FFUIOverhaul
@@ -163,6 +163,11 @@ namespace FFUIOverhaul
 
         // Manage Buildings (X): Fruit Trees type + Cancel Build Site button
         public static MelonPreferences_Entry<bool> EnableManageBuildSites { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EnableTabFields { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EnableLootWindowFit { get; private set; } = null!;
+        public static MelonPreferences_Entry<bool> EnableWorkAreaSize { get; private set; } = null!;
+        public static MelonPreferences_Entry<KeyCode> WorkAreaShrinkHotkey { get; private set; } = null!;
+        public static MelonPreferences_Entry<KeyCode> WorkAreaGrowHotkey { get; private set; } = null!;
         public static MelonPreferences_Entry<string> CaptureHotkey { get; private set; } = null!;
         public static MelonPreferences_Entry<string> StampHotkey { get; private set; } = null!;
         public static MelonPreferences_Entry<string> PanelHotkey { get; private set; } = null!;
@@ -535,7 +540,22 @@ namespace FFUIOverhaul
                 description: "Capture a group of placed buildings and stamp the layout elsewhere as build orders.");
             EnableManageBuildSites = _prefs.CreateEntry("EnableManageBuildSites", true,
                 display_name: "Manage Build Sites",
-                description: "Adds a Fruit Trees type to the Manage Buildings menu (X), which selects planted and unplanted fruit trees; Salvage removes the planted ones at once and drops their wood, as it does walls and fences. Also adds a Cancel Build Site button that cancels every selected build site and leaves finished buildings and road build sites alone.");
+                description: "Adds a Fruit Trees type to the Manage Buildings menu (X), which selects planted and unplanted fruit trees; Salvage removes the planted ones at once and drops their wood, as it does walls and fences. Also adds a Cancel Build Site button that cancels every selected build site and leaves finished buildings and road build sites alone. A Halt Construction button pauses or resumes every selected build site.");
+            EnableLootWindowFit = _prefs.CreateEntry("EnableLootWindowFit", true,
+                display_name: "Fit Loot Window",
+                description: "Combines identical items in the raid victory, recovered loot and salvage window into one icon, and shrinks the window if it is still taller than the screen, so its buttons stay reachable.");
+            EnableTabFields = _prefs.CreateEntry("EnableTabFields", true,
+                display_name: "Tab Between Text Fields",
+                description: "While typing in a text field, Tab moves to the next field in the same window and Shift+Tab to the previous one, such as between an item's Minimum Quota and Maximum Quota.");
+            EnableWorkAreaSize = _prefs.CreateEntry("EnableWorkAreaSize", true,
+                display_name: "Work Area Size",
+                description: "Shrink the work area of a single Forester or Work Camp, down to a radius of 15, and grow it back up to its full size. Press the shrink or grow key while moving the work area, or with the building selected. Each building keeps its own size.");
+            WorkAreaShrinkHotkey = _prefs.CreateEntry("WorkAreaShrinkHotkey", KeyCode.Minus,
+                display_name: "Shrink Work Area (-)",
+                description: "Hotkey to make the work area of the selected Forester or Work Camp smaller");
+            WorkAreaGrowHotkey = _prefs.CreateEntry("WorkAreaGrowHotkey", KeyCode.Equals,
+                display_name: "Grow Work Area (+)",
+                description: "Hotkey to make the work area of the selected Forester or Work Camp larger, up to its full size");
             CaptureHotkey = _prefs.CreateEntry("BlueprintCaptureHotkey", "Shift+C",
                 display_name: "Capture Layout",
                 description: "Arms capture: click one corner, move, click again to copy the buildings inside.");
@@ -613,7 +633,7 @@ namespace FFUIOverhaul
             // register every patch twice — we observed double-firing of postfixes
             // ([BuildingsWindow] Awake postfix logs appearing twice) when this was
             // duplicated. So we don't call it again.
-            LoggerInstance.Msg("Keep Clarity initialized");
+            LoggerInstance.Msg("Keep Clarity 1.9.0 initialized");
         }
 
         /// <summary>IMGUI pass — currently only the blueprint library panel.</summary>
@@ -630,6 +650,7 @@ namespace FFUIOverhaul
             // need a GameManager and the panel is useful pre-load (e.g. flipping
             // a master toggle that requires a restart anyway).
             HandleSettingsPanelHotkey();
+            Utils.TabFields.Tick();
 
             // Runs on the start scene (no GameManager yet) and the gameplay
             // scene: flushes a held single-click on a save into the normal
@@ -722,6 +743,7 @@ namespace FFUIOverhaul
                 return; // Modal is the ONLY thing that responds — no other hotkeys
             }
 
+            Patches.WorkAreaSize.Tick(viewedBuilding);
             HandleReportsHotkey(gm);
             if (selectedBuilding != null) HandleBuildingHotkeys(selectedBuilding, gm);
             else if (selectedBuildSite != null) HandleBuildSiteHotkeys(selectedBuildSite, gm);
@@ -850,6 +872,7 @@ namespace FFUIOverhaul
             // and per-building auto-upgrade settings.
             Utils.SaveIdentity.Reset();
             Upgrades.AutoUpgradeStore.Reset();
+            Patches.WorkAreaSize.Reset();
 
             if (isMap)
             {
@@ -1041,7 +1064,7 @@ namespace FFUIOverhaul
 
             SettingsAPI.RegisterMod(id, name,
                 description: "UI quality-of-life: enhanced tooltips, pinnable resource overlay, building hotkeys, settings panel.",
-                version: "1.0.0",
+                version: Info.Version,
                 accentRgb: new[] { 0.45f, 0.65f, 0.40f, 1f },
                 order: 0);
 
@@ -1149,8 +1172,14 @@ namespace FFUIOverhaul
                 "While dragging a road, show how many grid squares it will cover next to the cursor. Applies live.");
             R("Building", EnableBlueprints, "Blueprints",
                 "Capture a group of placed buildings and stamp the layout elsewhere as build orders. Opens with the Blueprint Library hotkey.");
+            R("Other Settings", EnableLootWindowFit, "Fit Loot Window",
+                "After a big raid, the victory window can list so many items that it runs off the screen and its OK button can't be clicked. This combines identical items into one icon with the total count, and shrinks the window if it is still too tall.");
+            R("Other Settings", EnableTabFields, "Tab Between Text Fields",
+                "While you type in a text field, Tab moves to the next field in the same window and Shift+Tab moves to the previous one. For example, it moves between Minimum Quota and Maximum Quota in an item's window. The value you leave is applied, and the next one is selected so you can type over it.");
+            R("Building", EnableWorkAreaSize, "Work Area Size",
+                "Each Forester and Work Camp can have its own work area size. Press the shrink or grow key (- and = by default) while you move the work area, or with the building selected. The smallest radius is 15, and the largest is the building's normal size, including any increase from another mod. Cancelling a move puts the size back. Sizes are saved per town.");
             R("Building", EnableManageBuildSites, "Manage Build Sites",
-                "In the Manage Buildings menu (X): a Fruit Trees type selects fruit trees, planted or waiting to be planted, and Salvage removes the planted ones at once and drops their wood, as it does walls and fences. A Cancel Build Site button cancels every selected build site at once, after a confirmation. It leaves finished buildings and road build sites alone. Applies the next time you open the menu.");
+                "In the Manage Buildings menu (X): a Fruit Trees type selects fruit trees, planted or waiting to be planted, and Salvage removes the planted ones at once and drops their wood, as it does walls and fences. A Cancel Build Site button cancels every selected build site at once, after a confirmation. It leaves finished buildings and road build sites alone. A Halt Construction button pauses every selected build site, and resumes them when all are already halted. Applies the next time you open the menu.");
             // Chord strings ("Shift+C"), not KeyCode, so these can carry modifiers
             // and stay clear of the game's own single-key bindings. KC renders a
             // string pref as a text field, which is enough for typing a chord.
@@ -1225,6 +1254,8 @@ namespace FFUIOverhaul
             K("Hotkeys — Building", CycleBuildingLeftHotkey, "Cycle Building Left");
             K("Hotkeys — Building", CycleBuildingRightHotkey, "Cycle Building Right");
             K("Hotkeys — Building", MoveWorkAreaHotkey, "Move Work Area", "Buildings with a work area (hunters, foresters, herbalists…) — start moving it. Same as the panel's retarget button.");
+            K("Hotkeys — Building", WorkAreaShrinkHotkey, "Shrink Work Area", "Forester and Work Camp: make the work area smaller, while moving it or with the building selected. Needs Work Area Size.");
+            K("Hotkeys — Building", WorkAreaGrowHotkey, "Grow Work Area", "Forester and Work Camp: make the work area larger, up to its full size. Needs Work Area Size.");
 
             // ── Hotkeys — Build Site ─────────────────────────────────────
             _order = 0;

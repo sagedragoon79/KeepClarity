@@ -130,9 +130,13 @@ namespace FFUIOverhaul.Blueprints
             }
 
             if (_copyLabel != null)
-                _copyLabel.text = BlueprintCapture.IsArmed ? "Copying…" : "Copy";
+                _copyLabel.text = BlueprintCapture.IsArmed
+                    ? Localization.KcLoc.Tr("KeepClarity/blueprints/copying", "Copying…")
+                    : Localization.KcLoc.Tr("KeepClarity/blueprints/copy", "Copy");
             if (_pasteLabel != null)
-                _pasteLabel.text = BlueprintStamp.IsArmed ? "Pasting…" : "Paste";
+                _pasteLabel.text = BlueprintStamp.IsArmed
+                    ? Localization.KcLoc.Tr("KeepClarity/blueprints/pasting", "Pasting…")
+                    : Localization.KcLoc.Tr("KeepClarity/blueprints/paste", "Paste");
 
             if (_statusLabel != null && _status.Length > 0 && Time.unscaledTime > _statusUntil)
             {
@@ -200,8 +204,8 @@ namespace FFUIOverhaul.Blueprints
             var drag = header.AddComponent<UI.DraggablePanel>();
             drag.Target = (RectTransform)_panel!.transform;
 
-            var title = NewText(header, "Title", "Blueprints", 19f, FontStyles.Bold, Accent,
-                TextAlignmentOptions.Left);
+            var title = NewText(header, "Title", Localization.KcLoc.Tr("KeepClarity/blueprints/title", "Blueprints"),
+                19f, FontStyles.Bold, Accent, TextAlignmentOptions.Left);
             title.GetComponent<LayoutElement>().flexibleWidth = 1f;
             if (FFNativeAssets.FontTitle != null) title.font = FFNativeAssets.FontTitle;
 
@@ -254,7 +258,7 @@ namespace FFUIOverhaul.Blueprints
             prt2.anchorMin = Vector2.zero; prt2.anchorMax = Vector2.one;
             prt2.offsetMin = new Vector2(8f, 2f); prt2.offsetMax = new Vector2(-8f, -2f);
             var placeholder = placeholderGo.AddComponent<TextMeshProUGUI>();
-            placeholder.text = "Blueprint name…";
+            placeholder.text = Localization.KcLoc.Tr("KeepClarity/blueprints/namePlaceholder", "Blueprint name…");
             placeholder.fontSize = 14f;
             placeholder.fontStyle = FontStyles.Italic;
             placeholder.color = new Color(0.6f, 0.58f, 0.52f, 0.8f);
@@ -269,7 +273,7 @@ namespace FFUIOverhaul.Blueprints
             _nameInput.characterLimit = 64;
             _nameInput.onSubmit.AddListener(_ => DoSave());
 
-            NewButton(row, "Save", "Save", 74f, DoSave);
+            NewButton(row, "Save", Localization.KcLoc.Tr("KeepClarity/blueprints/save", "Save"), 74f, DoSave);
         }
 
         private void BuildActionRow(GameObject parent)
@@ -282,20 +286,21 @@ namespace FFUIOverhaul.Blueprints
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
 
-            _copyLabel = NewButton(row, "Copy", "Copy", 0f, () =>
+            _copyLabel = NewButton(row, "Copy", Localization.KcLoc.Tr("KeepClarity/blueprints/copy", "Copy"), 0f, () =>
             {
                 BlueprintCapture.ToggleArmed();
                 SetStatus(BlueprintCapture.IsArmed
-                    ? "Click a corner on the map, then click again."
-                    : "Capture cancelled.");
+                    ? Localization.KcLoc.Tr("KeepClarity/blueprints/captureHint", "Click a corner on the map, then click again.")
+                    : Localization.KcLoc.Tr("KeepClarity/blueprints/captureCancelled", "Capture cancelled."));
             });
 
-            _pasteLabel = NewButton(row, "Paste", "Paste", 0f, () =>
+            _pasteLabel = NewButton(row, "Paste", Localization.KcLoc.Tr("KeepClarity/blueprints/paste", "Paste"), 0f, () =>
             {
                 BlueprintStamp.Toggle();
                 SetStatus(BlueprintStamp.IsArmed
-                    ? "Aim on the map. Tab rotates, click places."
-                    : "Stamp cancelled.");
+                    ? Localization.KcLoc.Format("KeepClarity/blueprints/stampHint", "Aim on the map. {0} rotates, click places.",
+                        FFUIOverhaulMod.RotateHotkey.Value)
+                    : Localization.KcLoc.Tr("KeepClarity/blueprints/stampCancelled", "Stamp cancelled."));
             });
         }
 
@@ -353,16 +358,16 @@ namespace FFUIOverhaul.Blueprints
             hlg.childControlWidth = true;
             hlg.childControlHeight = true;
 
-            NewButton(row, "Folder", "Open Folder", 0f, () =>
+            NewButton(row, "Folder", Localization.KcLoc.Tr("KeepClarity/blueprints/openFolder", "Open Folder"), 0f, () =>
             {
                 try { Application.OpenURL("file://" + BlueprintStore.Directory()); }
                 catch (Exception e) { FFUIOverhaulMod.Log.Warning("[Blueprints] " + e.Message); }
             });
-            NewButton(row, "Refresh", "Refresh", 0f, () =>
+            NewButton(row, "Refresh", Localization.KcLoc.Tr("KeepClarity/blueprints/refresh", "Refresh"), 0f, () =>
             {
                 BlueprintStore.Invalidate();
                 RefreshList();
-                SetStatus("Refreshed.");
+                SetStatus(Localization.KcLoc.Tr("KeepClarity/blueprints/refreshed", "Refreshed."));
             });
         }
 
@@ -380,8 +385,9 @@ namespace FFUIOverhaul.Blueprints
             if (_captureLabel == null) return;
             var clip = BlueprintCapture.Clipboard;
             _captureLabel.text = clip == null
-                ? "Nothing captured yet — press Copy, then drag a box on the map."
-                : "Captured: " + clip.Summary();
+                ? Localization.KcLoc.Tr("KeepClarity/blueprints/nothingCaptured",
+                    "Nothing captured yet — press Copy, then drag a box on the map.")
+                : Localization.KcLoc.Format("KeepClarity/blueprints/captured", "Captured: {0}", clip.Summary());
         }
 
         private void RefreshStatus()
@@ -389,8 +395,8 @@ namespace FFUIOverhaul.Blueprints
             if (_statusLabel == null) return;
             if (_status.Length > 0) { _statusLabel.text = _status; return; }
             _statusLabel.text = Selected != null
-                ? "Ready to stamp: " + Selected.name
-                : "Select a blueprint to stamp.";
+                ? Localization.KcLoc.Format("KeepClarity/blueprints/readyToStamp", "Ready to stamp: {0}", Selected.name)
+                : Localization.KcLoc.Tr("KeepClarity/blueprints/selectToStamp", "Select a blueprint to stamp.");
         }
 
         private void SetStatus(string s)
@@ -413,7 +419,8 @@ namespace FFUIOverhaul.Blueprints
             if (all.Count == 0)
             {
                 var empty = NewText(_listContent, "Empty",
-                    "No blueprints yet.\nCapture a layout, name it, and press Save.",
+                    Localization.KcLoc.Tr("KeepClarity/blueprints/emptyList1", "No blueprints yet.") + "\n" +
+                    Localization.KcLoc.Tr("KeepClarity/blueprints/emptyList2", "Capture a layout, name it, and press Save."),
                     13f, FontStyles.Italic, InkDim, TextAlignmentOptions.Center);
                 empty.GetComponent<LayoutElement>().preferredHeight = 48f;
                 _rows.Add(empty.gameObject);
@@ -459,23 +466,26 @@ namespace FFUIOverhaul.Blueprints
                 TextAlignmentOptions.Left);
             sub.GetComponent<LayoutElement>().preferredHeight = 16f;
 
-            NewButton(row, "Select", selected ? "Selected" : "Select", 80f, () =>
+            NewButton(row, "Select", selected
+                    ? Localization.KcLoc.Tr("KeepClarity/blueprints/selected", "Selected")
+                    : Localization.KcLoc.Tr("KeepClarity/blueprints/select", "Select"), 80f, () =>
             {
                 Selected = bp;
                 _confirmDelete = null;
-                SetStatus($"'{bp.name}' selected.");
+                SetStatus(Localization.KcLoc.Format("KeepClarity/blueprints/selectedMsg", "'{0}' selected.", bp.name));
                 RefreshList();
             });
 
             bool confirming = _confirmDelete == bp.name;
-            NewButton(row, "Delete", confirming ? "Sure?" : "X", confirming ? 58f : 28f, () =>
+            NewButton(row, "Delete", confirming ? Localization.KcLoc.Tr("KeepClarity/blueprints/sure", "Sure?") : "X",
+                confirming ? 58f : 28f, () =>
             {
                 if (_confirmDelete == bp.name)
                 {
                     if (BlueprintStore.Delete(bp.name))
                     {
                         if (Selected != null && Selected.name == bp.name) Selected = null;
-                        SetStatus($"Deleted '{bp.name}'.");
+                        SetStatus(Localization.KcLoc.Format("KeepClarity/blueprints/deleted", "Deleted '{0}'.", bp.name));
                     }
                     _confirmDelete = null;
                 }
@@ -489,18 +499,28 @@ namespace FFUIOverhaul.Blueprints
         private void DoSave()
         {
             var clip = BlueprintCapture.Clipboard;
-            if (clip == null) { SetStatus("Nothing captured to save."); return; }
+            if (clip == null)
+            {
+                SetStatus(Localization.KcLoc.Tr("KeepClarity/blueprints/nothingToSave", "Nothing captured to save."));
+                return;
+            }
             string name = _nameInput != null ? _nameInput.text : "";
-            if (string.IsNullOrEmpty(name)) { SetStatus("Give the blueprint a name first."); return; }
+            if (string.IsNullOrEmpty(name))
+            {
+                SetStatus(Localization.KcLoc.Tr("KeepClarity/blueprints/needName", "Give the blueprint a name first."));
+                return;
+            }
 
             bool overwrite = BlueprintStore.Exists(name);
             if (BlueprintStore.Save(clip, name))
             {
-                SetStatus(overwrite ? $"Overwrote '{name}'." : $"Saved '{name}'.");
+                SetStatus(overwrite
+                    ? Localization.KcLoc.Format("KeepClarity/blueprints/overwrote", "Overwrote '{0}'.", name)
+                    : Localization.KcLoc.Format("KeepClarity/blueprints/saved", "Saved '{0}'.", name));
                 if (_nameInput != null) _nameInput.text = "";
                 RefreshList();
             }
-            else SetStatus("Save failed — see the log.");
+            else SetStatus(Localization.KcLoc.Tr("KeepClarity/blueprints/saveFailed", "Save failed — see the log."));
         }
 
         private static string SuggestName(Blueprint bp)

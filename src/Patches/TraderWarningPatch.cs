@@ -38,10 +38,11 @@ namespace FFUIOverhaul.Patches
             // GetLocalizedDescription patches below replace the displayed
             // text for THIS wagon's blurb container only, so genuine arrival
             // blurbs for other traders are unaffected.
-            string dayWord = daysLeft == 1 ? "day" : "days";
             PendingWagon = __instance;
-            PendingTitle = "Trader Departing";
-            PendingDesc = $"{__instance.merchantName} leaves in {daysLeft} {dayWord}";
+            PendingTitle = Localization.KcLoc.Tr("KeepClarity/trader/title", "Trader Departing");
+            PendingDesc = daysLeft == 1
+                ? Localization.KcLoc.Format("KeepClarity/trader/leavesOne", "{0} leaves in 1 day", __instance.merchantName)
+                : Localization.KcLoc.Format("KeepClarity/trader/leavesMany", "{0} leaves in {1} days", __instance.merchantName, daysLeft);
 
             var gm = UnitySingleton<GameManager>.Instance;
             // LeftEvent first to clear the prior arrival card; then a fresh

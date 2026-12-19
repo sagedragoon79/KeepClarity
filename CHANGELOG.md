@@ -1,5 +1,42 @@
 # Keep Clarity — Changelog
 
+## v1.9.0 (2026-12-18) — Farthest Frontier 1.2 support, Halt Construction, per-building work areas
+
+### Farthest Frontier 1.2
+- **Works with the 1.2 update.** The same build also runs on 1.1.
+- **The tech queue pays each tech's real cost.** In 1.2 each tech costs its own
+  number of knowledge points. The queue now pays that cost, and when the next
+  ready tech costs more than you have, it waits for it instead of buying cheaper
+  techs further down the list.
+
+### Added
+- **Halt Construction in Manage Buildings (X).** Pauses every selected build
+  site, as the O key does for one site. When all selected sites are halted, the
+  button reads Resume Construction.
+- **Work Area Size.** Each Forester and Work Camp can have its own work area
+  size. Press - or = (rebindable) while you move the work area, or with the
+  building selected. The smallest radius is 15 and the largest is the building's
+  normal size, including any increase from another mod such as Sovereign Boons'
+  Long Reach. Cancelling a move restores the size. Sizes are saved per town and
+  stay with a building when it moves. These keys no longer change the game speed
+  while they resize a work area.
+- **Tab between text fields.** While you type in a text field, Tab moves to the
+  next field in the same window and Shift+Tab to the previous one, such as
+  between an item's Minimum Quota and Maximum Quota.
+- **Fit Loot Window.** After a big raid, the victory window could list so many
+  items that it ran off the screen and its OK button couldn't be clicked, which
+  locked the game. Identical items now share one icon with the total count, and
+  the window shrinks to fit the screen if it's still too tall. This also covers
+  the recovered loot and salvage windows.
+
+### Changed
+- **Translations.** About 130 more of Keep Clarity's texts are translated into
+  all 14 languages, including the Blueprints panel, and building, item and tech
+  names now use the game's own translated names.
+
+### Fixed
+- The knowledge point tooltip and the version shown in the settings panel.
+
 ## v1.8.0 (2026-10-24) — Auto-upgrade by category, Staff by Mastery, finer custom settings
 
 ### Added

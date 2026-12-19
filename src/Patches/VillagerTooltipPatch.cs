@@ -96,15 +96,21 @@ namespace FFUIOverhaul.Patches
             ResourceManager rm)
         {
             // Only add once (check if already present)
-            if (p1.toolTipRowKeyNames.Contains("Cattle")) return;
+            string heading = Localization.KcLoc.Tr("KeepClarity/villager/livestock", "--- Livestock ---");
+            if (p1.toolTipRowKeyNames.Contains(heading)) return;
 
-            p1.AddKeyValue("--- Livestock ---", "");
-            p2?.AddKeyValue("--- Livestock ---", "");
+            p1.AddKeyValue(heading, "");
+            p2?.AddKeyValue(heading, "");
 
-            AddLivestockRow(p1, p2, rm, "Cattle", "ItemCattle");
-            AddLivestockRow(p1, p2, rm, "Goats", "ItemGoat");
-            AddLivestockRow(p1, p2, rm, "Chickens", "ItemChicken");
+            AddLivestockRow(p1, p2, rm, AnimalName("ItemCow", "Cattle"), "ItemCattle");
+            AddLivestockRow(p1, p2, rm, AnimalName("ItemGoat", "Goats"), "ItemGoat");
+            AddLivestockRow(p1, p2, rm, AnimalName("ItemChicken", "Chickens"), "ItemChicken");
         }
+
+        /// <summary>The game's name for the animal outside English; Keep Clarity's own
+        /// English label otherwise.</summary>
+        private static string AnimalName(string itemId, string english) =>
+            Localization.KcLoc.IsEnglish ? english : Localization.GameText.Item(itemId, english);
 
         private static void AddLivestockRow(GenericTooltipDataProvider p1, GenericTooltipDataProvider? p2,
             ResourceManager rm, string label, string itemId)
@@ -118,7 +124,8 @@ namespace FFUIOverhaul.Patches
         private static void AddLaborerInfo(GenericTooltipDataProvider p1, GenericTooltipDataProvider? p2,
             ResourceManager rm, int totalPop)
         {
-            if (p1.toolTipRowKeyNames.Contains("Free Laborers")) return;
+            string freeLabel = Localization.KcLoc.Tr("KeepClarity/villager/freeLaborers", "Free Laborers");
+            if (p1.toolTipRowKeyNames.Contains(freeLabel)) return;
 
             // These counts may need to be fetched via reflection if not public
             try
@@ -131,13 +138,16 @@ namespace FFUIOverhaul.Patches
                     int fit = (int)fitToWork;
                     int laborers = fit - emp;
 
-                    p1.AddKeyValue("--- Workforce ---", "");
-                    p1.AddKeyValue("Employed", $"{emp} / {fit}");
-                    p1.AddKeyValue("Free Laborers", laborers.ToString());
+                    string workforce = Localization.KcLoc.Tr("KeepClarity/villager/workforce", "--- Workforce ---");
+                    string employedLabel = Localization.KcLoc.Tr("KeepClarity/villager/employed", "Employed");
 
-                    p2?.AddKeyValue("--- Workforce ---", "");
-                    p2?.AddKeyValue("Employed", $"{emp} / {fit}");
-                    p2?.AddKeyValue("Free Laborers", laborers.ToString());
+                    p1.AddKeyValue(workforce, "");
+                    p1.AddKeyValue(employedLabel, $"{emp} / {fit}");
+                    p1.AddKeyValue(freeLabel, laborers.ToString());
+
+                    p2?.AddKeyValue(workforce, "");
+                    p2?.AddKeyValue(employedLabel, $"{emp} / {fit}");
+                    p2?.AddKeyValue(freeLabel, laborers.ToString());
                 }
             }
             catch { }

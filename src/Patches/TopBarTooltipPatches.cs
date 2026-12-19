@@ -260,16 +260,17 @@ namespace FFUIOverhaul.Patches
             }
 
             uint monthlyAvg = annualTotal / 12u;
-            provider.AddKeyValue("Production (avg)", $"~{monthlyAvg}/mo");
+            provider.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/production", "Production (avg)"),
+                Localization.KcLoc.Format("KeepClarity/topbar/perMonth", "~{0}/mo", monthlyAvg));
 
             if (counts.Count == 0)
             {
-                provider.AddKeyValue("No active producers", "");
+                provider.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/noProducers", "No active producers"), "");
                 return;
             }
 
             provider.AddKeyValue("", "");
-            provider.AddKeyValue("Producers:", "");
+            provider.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/topbar/producers", "Producers:"), "");
             foreach (var kv in counts.OrderByDescending(p => p.Value).ThenBy(p => p.Key))
                 provider.AddKeyValue($"  {kv.Key}", kv.Value.ToString());
         }

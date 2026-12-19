@@ -72,6 +72,11 @@ namespace FFUIOverhaul.UI
         private LayoutElement? _itemsScrollLE;
         private RectTransform? _configContent;
         private TextMeshProUGUI? _configButtonLabel;
+        private TextMeshProUGUI? _headerLabel;
+        private TextMeshProUGUI? _tabLabel;
+        private TextMeshProUGUI? _configTitleLabel;
+        private TextMeshProUGUI? _allLabel;
+        private TextMeshProUGUI? _noneLabel;
         private DraggablePanel? _expandedDrag;
         private DraggablePanel? _collapsedDrag;
         private readonly List<Image> _opacityImages = new(); // panels whose alpha tracks OverlayOpacity
@@ -94,7 +99,12 @@ namespace FFUIOverhaul.UI
         {
             if (!_initialized)
             {
-                try { BuildUI(); _initialized = true; }
+                try
+                {
+                    BuildUI();
+                    _initialized = true;
+                    Localization.KcLoc.LanguageChanged += ApplyLanguage;
+                }
                 catch (Exception e)
                 {
                     FFUIOverhaulMod.Log.Warning($"[PinnedOverlay] BuildUI failed: {e.GetType().Name}: {e.Message}\n{e.StackTrace}");
@@ -316,8 +326,11 @@ namespace FFUIOverhaul.UI
             // Header — match FF's modal popup title style (Transfer Items,
             // confirmation dialogs, etc.): NotoSerifJP-Regular SDF, Bold +
             // SmallCaps, size 14. Reads "native" alongside game windows.
-            var headerLabel = NewText(header, "HeaderLabel", "PINNED", 14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
+            var headerLabel = NewText(header, "HeaderLabel", Localization.KcLoc.Tr("KeepClarity/pinned/title", "PINNED"),
+                14, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
             if (FFNativeAssets.FontTitle != null) headerLabel.font = FFNativeAssets.FontTitle;
+            _headerLabel = headerLabel;
+            OverlayLayout.FitOneLine(headerLabel, 9f);
             var headerLabelLE = headerLabel.gameObject.AddComponent<LayoutElement>();
             headerLabelLE.flexibleWidth = 1;
 
@@ -429,8 +442,11 @@ namespace FFUIOverhaul.UI
             btn.onClick.AddListener(ToggleCollapse);
 
             // Vertical "PINNED" label
-            var label = NewText(_collapsedTab, "Label", "PIN", 10, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
+            var label = NewText(_collapsedTab, "Label", Localization.KcLoc.Tr("KeepClarity/pinned/tab", "PIN"),
+                10, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.Center);
             if (FFNativeAssets.FontTitle != null) label.font = FFNativeAssets.FontTitle;
+            _tabLabel = label;
+            OverlayLayout.FitOneLine(label, 6f);
             var labelRt = label.rectTransform;
             labelRt.anchorMin = Vector2.zero;
             labelRt.anchorMax = Vector2.one;
@@ -466,8 +482,11 @@ namespace FFUIOverhaul.UI
             AddImage(header, new Color(0, 0, 0, 0.25f));
             // 12pt to clear the All / None bulk-action buttons that share the
             // same header strip. "PIN RESOURCES" at 14pt overlapped them.
-            var headerLabel = NewText(header, "Label", "PIN RESOURCES", 12, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
+            var headerLabel = NewText(header, "Label", Localization.KcLoc.Tr("KeepClarity/pinned/configTitle", "PIN RESOURCES"),
+                12, FontStyles.Bold | FontStyles.SmallCaps, Color.white, TextAlignmentOptions.MidlineLeft);
             if (FFNativeAssets.FontTitle != null) headerLabel.font = FFNativeAssets.FontTitle;
+            _configTitleLabel = headerLabel;
+            OverlayLayout.FitOneLine(headerLabel, 8f);
             var hLabelRt = headerLabel.rectTransform;
             hLabelRt.anchorMin = new Vector2(0, 0);
             hLabelRt.anchorMax = new Vector2(0.55f, 1);
@@ -475,8 +494,8 @@ namespace FFUIOverhaul.UI
             hLabelRt.offsetMax = Vector2.zero;
 
             // Bulk-action buttons on the right side of the header.
-            CreateBulkActionButton(header, "All", -52f, PinAll);
-            CreateBulkActionButton(header, "None", -6f, PinNone);
+            _allLabel = CreateBulkActionButton(header, "All", Localization.KcLoc.Tr("KeepClarity/pinned/all", "All"), -52f, PinAll);
+            _noneLabel = CreateBulkActionButton(header, "None", Localization.KcLoc.Tr("KeepClarity/pinned/none", "None"), -6f, PinNone);
 
             // Scroll root — fills the rest of the panel below the header.
             var scrollGo = NewChild(_configPanel, "Scroll");
@@ -580,7 +599,7 @@ namespace FFUIOverhaul.UI
                 // FontHeader (medieval display) override caused row glyphs to
                 // render scrambled after rebuilds on some machines, per user
                 // report. FontBody's atlas is consistently built for Latin.
-                var name = NewText(rowGo, "Name", item.DisplayName, 13, FontStyles.Normal,
+                var name = NewText(rowGo, "Name", ShownName(item), 13, FontStyles.Normal,
                     ResourceHelper.GetCategoryColor(item.Category), TextAlignmentOptions.MidlineLeft);
                 name.gameObject.AddComponent<LayoutElement>().flexibleWidth = 1;
                 name.overflowMode = TextOverflowModes.Truncate;
@@ -689,7 +708,7 @@ namespace FFUIOverhaul.UI
                 check.raycastTarget = false;
 
                 // Config row label — category color, NewText's FontBody default.
-                var label = NewText(rowGo, "Label", item.DisplayName, 12, FontStyles.Normal,
+                var label = NewText(rowGo, "Label", ShownName(item), 12, FontStyles.Normal,
                     ResourceHelper.GetCategoryColor(item.Category), TextAlignmentOptions.MidlineLeft);
                 var lrt = label.rectTransform;
                 lrt.anchorMin = new Vector2(0, 0);
@@ -789,9 +808,9 @@ namespace FFUIOverhaul.UI
         /// header. Anchored to the right edge with the supplied offset (negative
         /// X = inset from right). Click runs the action immediately.
         /// </summary>
-        private void CreateBulkActionButton(GameObject parent, string label, float xOffset, System.Action onClick)
+        private TextMeshProUGUI CreateBulkActionButton(GameObject parent, string name, string label, float xOffset, System.Action onClick)
         {
-            var go = NewChild(parent, $"BulkBtn_{label}");
+            var go = NewChild(parent, $"BulkBtn_{name}");
             var rt = (RectTransform)go.transform;
             rt.anchorMin = new Vector2(1, 0.5f);
             rt.anchorMax = new Vector2(1, 0.5f);
@@ -816,7 +835,28 @@ namespace FFUIOverhaul.UI
             trt.anchorMax = Vector2.one;
             trt.offsetMin = Vector2.zero;
             trt.offsetMax = Vector2.zero;
+            OverlayLayout.FitOneLine(text, 6f);
+            return text;
         }
+
+        /// <summary>Re-applies the overlay's fixed text and rebuilds its rows after
+        /// a language change.</summary>
+        private void ApplyLanguage()
+        {
+            if (_headerLabel != null) _headerLabel.text = Localization.KcLoc.Tr("KeepClarity/pinned/title", "PINNED");
+            if (_tabLabel != null) _tabLabel.text = Localization.KcLoc.Tr("KeepClarity/pinned/tab", "PIN");
+            if (_configTitleLabel != null) _configTitleLabel.text = Localization.KcLoc.Tr("KeepClarity/pinned/configTitle", "PIN RESOURCES");
+            if (_allLabel != null) _allLabel.text = Localization.KcLoc.Tr("KeepClarity/pinned/all", "All");
+            if (_noneLabel != null) _noneLabel.text = Localization.KcLoc.Tr("KeepClarity/pinned/none", "None");
+            RebuildItemRows();
+            RebuildConfigRows();
+            RefreshValues();
+        }
+
+        /// <summary>An item's name in the player's language: the game's own name
+        /// outside English, Keep Clarity's short English name otherwise.</summary>
+        private static string ShownName(PinnedItem item) =>
+            Localization.KcLoc.IsEnglish ? item.DisplayName : Localization.GameText.Item(item.ItemId, item.DisplayName);
 
         private void PinAll()
         {
@@ -895,12 +935,12 @@ namespace FFUIOverhaul.UI
 
         private static string GetCategoryLabel(ResourceCategory cat) => cat switch
         {
-            ResourceCategory.Food => "FOOD & CONSUMABLES",
-            ResourceCategory.RawMaterial => "RAW MATERIALS",
-            ResourceCategory.Produced => "PRODUCED",
-            ResourceCategory.Usable => "USABLE",
-            ResourceCategory.Livestock => "LIVESTOCK",
-            _ => "OTHER"
+            ResourceCategory.Food => Localization.KcLoc.Tr("KeepClarity/pinned/cat/Food", "FOOD & CONSUMABLES"),
+            ResourceCategory.RawMaterial => Localization.KcLoc.Tr("KeepClarity/pinned/cat/RawMaterial", "RAW MATERIALS"),
+            ResourceCategory.Produced => Localization.KcLoc.Tr("KeepClarity/pinned/cat/Produced", "PRODUCED"),
+            ResourceCategory.Usable => Localization.KcLoc.Tr("KeepClarity/pinned/cat/Usable", "USABLE"),
+            ResourceCategory.Livestock => Localization.KcLoc.Tr("KeepClarity/pinned/cat/Livestock", "LIVESTOCK"),
+            _ => Localization.KcLoc.Tr("KeepClarity/pinned/cat/Other", "OTHER")
         };
 
         private List<PinnedItem> GetAllPinnableItems()

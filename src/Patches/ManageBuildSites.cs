@@ -10,7 +10,7 @@ using UnityEngine.UI;
 namespace FFUIOverhaul.Patches
 {
     /// <summary>
-    /// Two additions to the Manage Buildings menu (X):
+    /// Three additions to the Manage Buildings menu (X):
     ///   - a Fruit Trees type. Like Walls, which selects finished walls and wall
     ///     build sites together, it selects planted fruit trees
     ///     (FruitTreeResource) and fruit trees waiting to be planted
@@ -23,6 +23,11 @@ namespace FFUIOverhaul.Patches
     ///     already cancels build sites, but its button only enables when the
     ///     selection holds a finished building, so a selection of build sites
     ///     alone couldn't be cancelled.
+    ///   - a Halt Construction button, which pauses every selected build site
+    ///     the way the build site window's toggle (and its hotkey) pauses one.
+    ///     When every selected site is already halted it reads Resume
+    ///     Construction and starts them again. The selection stays, so the
+    ///     same button undoes it.
     /// Road build sites are left out, as the game's Salvage leaves them out.
     ///
     /// Manage mode picks one type at a time (Input_ManageMode.selectMode). The
@@ -45,6 +50,8 @@ namespace FFUIOverhaul.Patches
             FFUIOverhaulMod.EnableManageBuildSites != null && FFUIOverhaulMod.EnableManageBuildSites.Value;
 
         internal static Button? CancelButton;
+        internal static Button? HaltButton;
+        private static TMP_Text? _haltLabel;
 
         private static MethodInfo? _isValid, _add, _remove;
         private static bool _loggedError;
@@ -256,16 +263,53 @@ namespace FFUIOverhaul.Patches
             FFUIOverhaulMod.Log.Msg($"[ManageBuildSites] Cancelled {n} build site(s).");
         }
 
-        /// <summary>A copy of the panel's Salvage button, placed after it.</summary>
-        internal static void CreateCancelButton(UIObjectSelection sel)
+        /// <summary>True when any selected build site is still being built, so the button halts;
+        /// false when all are halted already, so it resumes.</summary>
+        internal static bool AnyBuilding(UIObjectSelection sel)
         {
-            if (CancelButton != null) return;
+            foreach (var obj in sel.selectedObjs)
+                if (IsCancelable(obj, out var site) && site != null && site.constructionEnabled) return true;
+            return false;
+        }
+
+        /// <summary>Halt every selected build site, or resume them when all are halted. This is
+        /// the build site window's own toggle (BuildSite.constructionEnabled), which saves.</summary>
+        internal static void ToggleHalt(UIObjectSelection sel)
+        {
+            bool enable = !AnyBuilding(sel);
+            int n = 0;
+            foreach (var obj in new List<GameObject>(sel.selectedObjs))
+            {
+                if (!IsCancelable(obj, out var site) || site == null) continue;
+                try { site.constructionEnabled = enable; n++; }
+                catch (Exception e) { LogOnce("halt failed: " + e.Message); }
+            }
+            Refresh(sel);
+            FFUIOverhaulMod.Log.Msg($"[ManageBuildSites] {(enable ? "Resumed" : "Halted")} {n} build site(s).");
+        }
+
+        internal static void CreateButtons(UIObjectSelection sel)
+        {
+            if (CancelButton == null)
+                CancelButton = CloneSalvageButton(sel, "KC_CancelBuildSitesButton", 1,
+                    KcLoc.Tr("KeepClarity/manage/cancelButton", "Cancel Build Site"), () => ConfirmCancel(sel), out _);
+            if (HaltButton == null)
+                HaltButton = CloneSalvageButton(sel, "KC_HaltBuildSitesButton", 2,
+                    KcLoc.Tr("KeepClarity/manage/haltButton", "Halt Construction"), () => ToggleHalt(sel), out _haltLabel);
+            Refresh(sel);
+        }
+
+        /// <summary>A copy of the panel's Salvage button, placed <paramref name="slot"/> places after it.</summary>
+        private static Button? CloneSalvageButton(UIObjectSelection sel, string name, int slot, string text,
+            UnityEngine.Events.UnityAction onClick, out TMP_Text? label)
+        {
+            label = null;
             var salvage = AccessTools.Field(typeof(UIObjectSelection), "salvageWallsButton")?.GetValue(sel) as Button;
-            if (salvage == null || salvage.transform.parent == null) { LogOnce("Salvage button not found"); return; }
+            if (salvage == null || salvage.transform.parent == null) { LogOnce("Salvage button not found"); return null; }
 
             var go = UnityEngine.Object.Instantiate(salvage.gameObject, salvage.transform.parent, false);
-            go.name = "KC_CancelBuildSitesButton";
-            go.transform.SetSiblingIndex(salvage.transform.GetSiblingIndex() + 1);
+            go.name = name;
+            go.transform.SetSiblingIndex(salvage.transform.GetSiblingIndex() + slot);
 
             // A clone keeps I2's Localize components, which would put "Salvage" back.
             foreach (var mb in go.GetComponentsInChildren<MonoBehaviour>(true))
@@ -274,31 +318,29 @@ namespace FFUIOverhaul.Patches
             foreach (var tip in go.GetComponentsInChildren<GenericTooltipDataProvider>(true))
                 UnityEngine.Object.Destroy(tip);
 
-            var label = go.GetComponentInChildren<TMP_Text>(true);
+            label = go.GetComponentInChildren<TMP_Text>(true);
             if (label != null)
             {
                 float size = label.fontSize;
-                label.text = KcLoc.Tr("KeepClarity/manage/cancelButton", "Cancel Build Site");
+                label.text = text;
                 label.enableAutoSizing = true;
                 label.fontSizeMax = size;
                 label.fontSizeMin = Mathf.Max(8f, size * 0.6f);
             }
 
             var button = go.GetComponent<Button>();
-            if (button == null) { UnityEngine.Object.Destroy(go); return; }
+            if (button == null) { UnityEngine.Object.Destroy(go); label = null; return null; }
             button.onClick = new Button.ButtonClickedEvent();   // drop Salvage's handlers, persistent ones included
-            button.onClick.AddListener(() => ConfirmCancel(sel));
+            button.onClick.AddListener(onClick);
 
             // Outside a layout group the copy would sit on top of Salvage; put it underneath.
             if (salvage.transform.parent.GetComponent<LayoutGroup>() == null)
             {
                 var rt = (RectTransform)go.transform;
                 var srt = (RectTransform)salvage.transform;
-                rt.anchoredPosition = srt.anchoredPosition - new Vector2(0f, srt.rect.height + 4f);
+                rt.anchoredPosition = srt.anchoredPosition - new Vector2(0f, (srt.rect.height + 4f) * slot);
             }
-
-            CancelButton = button;
-            Refresh(sel);
+            return button;
         }
 
         private static FieldInfo? _salvageField;
@@ -308,12 +350,23 @@ namespace FFUIOverhaul.Patches
             if (!Enabled)
             {
                 if (CancelButton != null && CancelButton.gameObject.activeSelf) CancelButton.gameObject.SetActive(false);
+                if (HaltButton != null && HaltButton.gameObject.activeSelf) HaltButton.gameObject.SetActive(false);
                 return;
+            }
+            int sites = CountCancelable(sel);
+            if (HaltButton != null)
+            {
+                if (!HaltButton.gameObject.activeSelf) HaltButton.gameObject.SetActive(true);
+                HaltButton.interactable = sites > 0;
+                if (_haltLabel != null)
+                    _haltLabel.text = sites > 0 && !AnyBuilding(sel)
+                        ? KcLoc.Tr("KeepClarity/manage/resumeButton", "Resume Construction")
+                        : KcLoc.Tr("KeepClarity/manage/haltButton", "Halt Construction");
             }
             if (CancelButton != null)
             {
                 if (!CancelButton.gameObject.activeSelf) CancelButton.gameObject.SetActive(true);
-                CancelButton.interactable = CountCancelable(sel) > 0;
+                CancelButton.interactable = sites > 0;
             }
 
             // The game enables Salvage only for finished buildings; planted fruit
@@ -335,8 +388,9 @@ namespace FFUIOverhaul.Patches
             try
             {
                 ManageBuildSites.CancelButton = null;   // new scene, new panel
+                ManageBuildSites.HaltButton = null;
                 ManageBuildSites.AllowFruitTreeTag(__instance);
-                ManageBuildSites.CreateCancelButton(__instance);
+                ManageBuildSites.CreateButtons(__instance);
             }
             catch (Exception e) { ManageBuildSites.LogOnce("button: " + e.Message); }
         }

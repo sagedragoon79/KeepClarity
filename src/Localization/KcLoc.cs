@@ -69,6 +69,16 @@ namespace FFUIOverhaul.Localization
 
         // ── public surface (used by the settings UI + KcLocalizationApi) ────
 
+        /// <summary>The language Keep Clarity shows, one of <see cref="LanguageNames"/>.</summary>
+        public static string Language => _lang;
+
+        /// <summary>True while Keep Clarity shows English.</summary>
+        public static bool IsEnglish => _lang == "English";
+
+        /// <summary>Raised after the language changes, for UI that sets its text
+        /// once (panel titles, buttons) and must apply it again.</summary>
+        public static event Action? LanguageChanged;
+
         /// <summary>Localize at render time: the pack/table text for the current
         /// game language if present, else <paramref name="fallback"/> (the
         /// caller's English string) unchanged. Always safe to call.</summary>
@@ -78,6 +88,19 @@ namespace FFUIOverhaul.Localization
             if (!_table.TryGetValue(termKey, out var langs)) return fallback;
             if (langs.TryGetValue(_lang, out var t) && !string.IsNullOrEmpty(t)) return t;
             return fallback;
+        }
+
+        /// <summary>Tr, then string.Format. A translation whose placeholders don't
+        /// fit the arguments falls back to the English template, so a bad pack
+        /// line can't throw.</summary>
+        public static string Format(string termKey, string englishFormat, params object[] args)
+        {
+            try { return string.Format(Tr(termKey, englishFormat), args); }
+            catch (FormatException)
+            {
+                try { return string.Format(englishFormat, args); }
+                catch (FormatException) { return englishFormat; }
+            }
         }
 
         /// <summary>Merge terms into the table (term → language → text).</summary>
@@ -118,6 +141,8 @@ namespace FFUIOverhaul.Localization
                     // Re-render the settings window (list + detail) so open panels
                     // pick up the new language without needing a reopen.
                     Settings.UI.SettingsCanvas.OnLanguageChanged();
+                    try { LanguageChanged?.Invoke(); }
+                    catch (Exception e) { FFUIOverhaulMod.Log.Warning("[Loc] language-change listener failed: " + e.Message); }
                 }
                 else if (!_loggedLang && !string.IsNullOrEmpty(lang))
                 {

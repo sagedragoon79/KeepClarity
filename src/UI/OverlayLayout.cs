@@ -42,5 +42,16 @@ namespace FFUIOverhaul.UI
                 if (child != null) child.SetSiblingIndex(i);
             }
         }
+
+        /// <summary>Keeps a label on one line, shrinking it down to
+        /// <paramref name="minSize"/> when a translation is longer than its space.</summary>
+        public static void FitOneLine(TMPro.TMP_Text? text, float minSize)
+        {
+            if (text == null) return;
+            text.enableWordWrapping = false;
+            text.fontSizeMax = text.fontSize;
+            text.fontSizeMin = minSize;
+            text.enableAutoSizing = true;
+        }
     }
 }

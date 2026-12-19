@@ -99,12 +99,12 @@ namespace FFUIOverhaul.Patches
                     if (age != null)
                     {
                         float m = InvokeFloat(_epMastery, villager);
-                        if (m > 0f) age.text = Append(age.text, m, "Job Mastery");
+                        if (m > 0f) age.text = Append(age.text, m, Localization.KcLoc.Tr("KeepClarity/work/jobMastery", "Job Mastery"));
                     }
                     if (edu != null)
                     {
                         float e = InvokeFloat(_epEdu, villager);
-                        if (e > 0f) edu.text = Append(edu.text, e, "Output Bonus");
+                        if (e > 0f) edu.text = Append(edu.text, e, Localization.KcLoc.Tr("KeepClarity/work/outputBonus", "Output Bonus"));
                     }
                 }
                 else if (_epSummary != null && edu != null)

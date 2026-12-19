@@ -88,8 +88,11 @@ namespace FFUIOverhaul.Patches
             if (tooltip == null) return;
 
             // Only rebuild if rows aren't already what we set — avoids per-frame churn.
+            // The click row is compared too, so a language change rebuilds them.
+            string click = Localization.KcLoc.Tr("KeepClarity/planner/click", "Click to open in browser");
             if (tooltip.toolTipRowKeyNames.Count == 4
-                && tooltip.toolTipRowKeyNames[0] == "Farthest Frontier Planner")
+                && tooltip.toolTipRowKeyNames[0] == "Farthest Frontier Planner"
+                && tooltip.toolTipRowKeyNames[2] == click)
                 return;
 
             var rowKeys = ReflectionHelper.GetPrivateField("tooltipRowKeyLocalizationTags", tooltip) as List<string>;
@@ -98,8 +101,8 @@ namespace FFUIOverhaul.Patches
             tooltip.toolTipRowValues.Clear();
             tooltip.AddKeyValue("Farthest Frontier Planner", "");
             tooltip.AddKeyValue("", "");
-            tooltip.AddKeyValue("Click to open in browser", "");
-            tooltip.AddKeyValue("by SageDragoon", "");
+            tooltip.AddKeyValue(click, "");
+            tooltip.AddKeyValue(Localization.KcLoc.Format("KeepClarity/planner/by", "by {0}", "SageDragoon"), "");
         }
 
         private static void OnPlannerClicked()

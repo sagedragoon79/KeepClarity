@@ -101,6 +101,11 @@ namespace FFUIOverhaul.Settings.UI
             lbl.fontSize = 12;
             lbl.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
             lbl.alignment = TextAlignmentOptions.MidlineLeft;
+            // 34 px beside the box: one line, shrinking for longer translations.
+            lbl.enableWordWrapping = false;
+            lbl.enableAutoSizing = true;
+            lbl.fontSizeMin = 8;
+            lbl.fontSizeMax = 12;
             var lblRT = lbl.rectTransform;
             lblRT.anchorMin = new Vector2(0, 0);
             lblRT.anchorMax = new Vector2(1, 1);
@@ -111,7 +116,7 @@ namespace FFUIOverhaul.Settings.UI
             {
                 bool on = rec.Get() is bool b && b;
                 markImg.enabled = on;
-                lbl.text = on ? "On" : "Off";
+                lbl.text = on ? Localization.KcLoc.Tr("KeepClarity/panel/on", "On") : Localization.KcLoc.Tr("KeepClarity/panel/off", "Off");
                 lbl.color = on ? FFNativeAssets.TextPrimary : FFNativeAssets.TextDim;
             }
 
@@ -664,7 +669,7 @@ namespace FFUIOverhaul.Settings.UI
             btn.targetGraphic = img;
             btn.onClick.AddListener(() =>
             {
-                lbl.text = "Press a key…";
+                lbl.text = Localization.KcLoc.Tr("KeepClarity/panel/pressKey", "Press a key…");
                 lbl.color = FFNativeAssets.WarningAmber;
                 var listener = go.AddComponent<KeyCaptureListener>();
                 listener.OnCaptured = (kc) =>

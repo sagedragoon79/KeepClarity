@@ -85,7 +85,8 @@ namespace FFUIOverhaul.UI
             var names = new List<string>();
             foreach (var r in rows)
                 if (r.InSeasonNow) names.Add(r.Name);
-            return "In season: " + (names.Count == 0 ? "none" : string.Join(", ", names));
+            return Localization.KcLoc.Format("KeepClarity/forage/inSeason", "In season: {0}",
+                names.Count == 0 ? Localization.KcLoc.Tr("KeepClarity/forage/none", "none") : string.Join(", ", names));
         }
 
         private static List<Row> BuildRows(GameManager gm)

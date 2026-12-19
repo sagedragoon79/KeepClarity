@@ -144,7 +144,7 @@ namespace FFUIOverhaul.Settings.UI
             ph.fontSize = 13;
             ph.fontStyle = FontStyles.Italic | FontStyles.SmallCaps;
             ph.color = FFNativeAssets.TextMuted;
-            ph.text = "Search…";
+            SettingsCanvas.BindText(ph, () => Localization.KcLoc.Tr("KeepClarity/panel/search", "Search…"));
             ph.alignment = TextAlignmentOptions.MidlineLeft;
             var phRT = ph.rectTransform;
             phRT.anchorMin = Vector2.zero;
@@ -213,7 +213,7 @@ namespace FFUIOverhaul.Settings.UI
             label.fontSize = 11;
             label.fontStyle = FontStyles.Bold | FontStyles.SmallCaps;
             label.color = FFNativeAssets.TextDim;
-            label.text = "Show only changed";
+            SettingsCanvas.BindText(label, () => Localization.KcLoc.Tr("KeepClarity/panel/onlyChanged", "Show only changed"));
             label.alignment = TextAlignmentOptions.MidlineLeft;
             var labelRT = label.rectTransform;
             labelRT.anchorMin = new Vector2(0, 0);
@@ -390,8 +390,8 @@ namespace FFUIOverhaul.Settings.UI
             if (FFNativeAssets.FontBody != null) subTxt.font = FFNativeAssets.FontBody;
             int changedCount = entries.Count(e => { try { return !Equals(e.Get(), e.DefaultValue); } catch { return false; } });
             subTxt.text = changedCount > 0
-                ? $"{entries.Count} settings  ({changedCount} changed)"
-                : $"{entries.Count} settings";
+                ? Localization.KcLoc.Format("KeepClarity/panel/settingsChanged", "{0} settings  ({1} changed)", entries.Count, changedCount)
+                : Localization.KcLoc.Format("KeepClarity/panel/settingsCount", "{0} settings", entries.Count);
             subTxt.fontSize = 11;
             subTxt.fontStyle = FontStyles.SmallCaps;
             subTxt.color = changedCount > 0 ? FFNativeAssets.TextChanged : FFNativeAssets.TextDim;

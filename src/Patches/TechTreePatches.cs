@@ -120,21 +120,23 @@ namespace FFUIOverhaul.Patches
                 var tm = gm?.techTreeManager;
                 if (tm == null) return;
 
-                tooltip.AddKeyValue("Knowledge Points", tm.knowledgePoints.ToString());
+                tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/techtip/knowledgePoints", "Knowledge Points"),
+                    tm.knowledgePoints.ToString());
 
                 if (TechAutoQueue.Count == 0)
                 {
                     tooltip.AddKeyValue("", "");
-                    tooltip.AddKeyValue("Right-click a tech to queue it", "");
+                    tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/techtip/howToQueue",
+                        "Hover a tech in the tech tree and press Q to queue it"), "");
                     return;
                 }
 
                 tooltip.AddKeyValue("", "");
-                tooltip.AddKeyValue("Auto-research queue:", "");
+                tooltip.AddKeyValue(Localization.KcLoc.Tr("KeepClarity/techtip/queueHeader", "Auto-research queue:"), "");
                 int pos = 1;
                 foreach (int id in TechAutoQueue.Queue)
                 {
-                    string name = ResolveTechName(tm, id);
+                    string name = TechQueueMainOverlay.ResolveTechName(tm, id);
                     string state = ResolveStateAbbrev(tm, id);
                     tooltip.AddKeyValue($"  {pos}. {name}", state);
                     pos++;
@@ -146,26 +148,16 @@ namespace FFUIOverhaul.Patches
             }
         }
 
-        private static string ResolveTechName(TechTreeManager tm, int id)
-        {
-            // The decompile doesn't expose a name lookup, but the tooltip body
-            // is the localized description. The id alone is OK as a fallback.
-            // Future: walk techTreeNodeData and pick out a display name.
-            var entry = GlobalAssets.itemSetupData?.GetItemEntry(id.ToString());
-            if (entry != null && !string.IsNullOrEmpty(entry.name)) return entry.name;
-            return $"Tech #{id}";
-        }
-
         private static string ResolveStateAbbrev(TechTreeManager tm, int id)
         {
-            if (!tm.GetTechTreeNodeData(id, out _, out _, out var state, out int numRanks, out int curRank, out _, out _))
+            if (!Utils.TechNodeCompat.Get(tm, id, out var state, out int numRanks, out int curRank, out _))
                 return "?";
             return state switch
             {
                 TechTreeNodeData.State.PrereqsMet => $"{curRank}/{numRanks}",
                 TechTreeNodeData.State.Active     => "✓",
-                TechTreeNodeData.State.Unlocked   => "(prereq)",
-                TechTreeNodeData.State.Unknown    => "(locked)",
+                TechTreeNodeData.State.Unlocked   => Localization.KcLoc.Tr("KeepClarity/techqueue/prereq", "(prereq)"),
+                TechTreeNodeData.State.Unknown    => Localization.KcLoc.Tr("KeepClarity/techqueue/locked", "(locked)"),
                 _ => state.ToString()
             };
         }

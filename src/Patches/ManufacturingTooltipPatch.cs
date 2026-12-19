@@ -32,7 +32,8 @@ namespace FFUIOverhaul.Patches
                 if (tooltip.toolTipRowKeyNames.Count > 1)
                     tooltip.toolTipRowKeyNames.RemoveAt(0);
 
-                tooltip.toolTipRowKeyNames.Insert(0, $"Work Required: {workUnits}s");
+                tooltip.toolTipRowKeyNames.Insert(0,
+                    Localization.KcLoc.Format("KeepClarity/manufacturing/workRequired", "Work Required: {0}s", workUnits));
             }
         }
     }

@@ -59,8 +59,8 @@ namespace FFUIOverhaul.TechTree
 
         private static int FindActivePrereqId(TechTreeManager tm, int id)
         {
-            if (!tm.GetTechTreeNodeData(id, out _, out _, out var state,
-                out int numRanks, out int curRank, out int[] prereqIds, out _)) return -1;
+            if (!Utils.TechNodeCompat.Get(tm, id, out var state,
+                out int numRanks, out int curRank, out int[]? prereqIds)) return -1;
             if (state == TechTreeNodeData.State.Active || curRank >= numRanks) return -1;
             if (state == TechTreeNodeData.State.PrereqsMet) return id;
             if (prereqIds != null)
@@ -233,8 +233,10 @@ namespace FFUIOverhaul.TechTree
                 PruneCompleted(tm);
                 if (tm.knowledgePoints <= 0 || _queue.Count == 0) break;
 
+                _waitingForPoints = false;
                 foreach (int targetId in _queue)
                 {
+                    if (_waitingForPoints) break;   // an earlier item is saving up; don't spend past it
                     if (TrySpendForTarget(tm, targetId))
                     {
                         spent++;
@@ -258,7 +260,7 @@ namespace FFUIOverhaul.TechTree
             for (int i = _queue.Count - 1; i >= 0; i--)
             {
                 int id = _queue[i];
-                if (!tm.GetTechTreeNodeData(id, out _, out _, out var state, out int numRanks, out int curRank, out _, out _))
+                if (!Utils.TechNodeCompat.Get(tm, id, out var state, out int numRanks, out int curRank, out _))
                 {
                     _queue.RemoveAt(i); // node doesn't exist — drop it
                     continue;
@@ -347,11 +349,15 @@ namespace FFUIOverhaul.TechTree
             }
         }
 
+        // FF 1.2 gives each tech its own knowledge point cost. Set when the next item in the
+        // queue is ready but costs more than the town has, so later, cheaper items don't jump it.
+        private static bool _waitingForPoints;
+
         private static bool TrySpendForTarget(TechTreeManager tm, int targetId)
         {
             if (tm.knowledgePoints <= 0) return false;
-            if (!tm.GetTechTreeNodeData(targetId, out _, out _, out var state,
-                out int numRanks, out int curRank, out int[] prereqIds, out _)) return false;
+            if (!Utils.TechNodeCompat.Get(tm, targetId, out var state,
+                out int numRanks, out int curRank, out int[]? prereqIds, out int cost)) return false;
 
             // Respect sibling mods' rank reductions (e.g. Tended Wilds caps
             // Woodlore at 2 ranks). TW patches FF's numRanks live but retries
@@ -369,12 +375,13 @@ namespace FFUIOverhaul.TechTree
                 // the Woodlore 3/2 over-spend interaction, now fully diagnosable.
                 if (twCap > 0 || effectiveMax != numRanks)
                     FFUIOverhaulMod.Log.Msg($"[TechQueue] cap-check id={targetId} curRank={curRank} numRanks={numRanks} twCap={twCap} effMax={effectiveMax} → spending rank {curRank + 1}");
-                tm.ActivateTechOrRank(targetId, 1, onLoad: false);
+                if (tm.knowledgePoints < cost) { _waitingForPoints = true; return false; }
+                tm.ActivateTechOrRank(targetId, cost, onLoad: false);
                 bool confirmed = !IsTreeOpen(tm);
                 if (confirmed) ApplyPurchase(tm, targetId);
                 // Audit log: one line per KP spent, and whether KC confirmed it
                 // (tree closed) or left it to the open tree's Confirm/Undo.
-                FFUIOverhaulMod.Log.Msg($"[TechQueue] Spent KP on tech id={targetId} rank {curRank + 1}/{numRanks}"
+                FFUIOverhaulMod.Log.Msg($"[TechQueue] Spent {cost} KP on tech id={targetId} rank {curRank + 1}/{numRanks}"
                     + (confirmed ? " (confirmed)" : " (pending the tech tree's Confirm)"));
                 return true;
             }

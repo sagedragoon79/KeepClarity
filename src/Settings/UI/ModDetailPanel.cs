@@ -205,7 +205,7 @@ namespace FFUIOverhaul.Settings.UI
             {
                 _nameText.text = "";
                 _versionText.text = "";
-                _descText.text = "Select a mod from the left to configure.";
+                _descText.text = Localization.KcLoc.Tr("KeepClarity/panel/selectMod", "Select a mod from the left to configure.");
                 _accentStripe.GetComponent<Image>().color = new Color(0.40f, 0.36f, 0.30f, 1f);
                 return;
             }
@@ -394,7 +394,7 @@ namespace FFUIOverhaul.Settings.UI
                 iconImg.preserveAspect = true;
                 iconImg.raycastTarget = true;
                 var hover = iconGo.AddComponent<HoverTooltip>();
-                hover.Body = "Changed — restart the game to apply";
+                hover.Body = Localization.KcLoc.Tr("KeepClarity/panel/restartChanged", "Changed — restart the game to apply");
             }
             else if (e.Meta.ReloadRequired && ChangedVsMapLoad(e) && FFNativeAssets.IconWarning != null)
             {
@@ -404,7 +404,8 @@ namespace FFUIOverhaul.Settings.UI
                 iconImg.preserveAspect = true;
                 iconImg.raycastTarget = true;
                 var hover = iconGo.AddComponent<HoverTooltip>();
-                hover.Body = "Not live — reload your save (or place a new building) to apply";
+                hover.Body = Localization.KcLoc.Tr("KeepClarity/panel/reloadChanged",
+                    "Not live — reload your save (or place a new building) to apply");
             }
             else
             {

@@ -50,7 +50,8 @@ namespace FFUIOverhaul.Blueprints
         public string Summary()
         {
             var size = SizeXZ();
-            return $"{entries.Count} building(s) · {size.x:0}×{size.y:0}";
+            return Localization.KcLoc.Format("KeepClarity/blueprints/summary", "{0} building(s) · {1}×{2}",
+                entries.Count, size.x.ToString("0"), size.y.ToString("0"));
         }
     }
 
