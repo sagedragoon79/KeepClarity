@@ -58,13 +58,18 @@ namespace FFUIOverhaul.Localization
         private static float _nextLangCheck;
         private static bool _loggedLang;
 
-        /// <summary>The 15 language names FF supports (decompile L334354-334413).
+        /// <summary>The 15 language names FF supports (decompile L334354-334413),
+        /// plus "Thai" for the Thai community pack. FF itself has no Thai entry:
+        /// Thai players reach it through the Farthest Frontier Thai Translation
+        /// mod, which registers "Thai" in I2/SettingsManager and supplies Thai
+        /// fonts, so KcLoc resolves "Thai" exactly like a vanilla language.
         /// Pack files must use these exact names.</summary>
         public static readonly string[] LanguageNames =
         {
             "English", "German", "French", "Italian", "Korean", "Spanish",
             "Chinese (Simplified)", "Chinese (Traditional)", "Russian",
             "Polish", "Swedish", "Czech", "Portuguese", "Japanese", "Ukrainian",
+            "Thai",
         };
 
         // ── public surface (used by the settings UI + KcLocalizationApi) ────
@@ -202,7 +207,7 @@ namespace FFUIOverhaul.Localization
         // ── packs ───────────────────────────────────────────────────────────
         // Two tiers, loaded in override order:
         //   1. EMBEDDED packs (compiled into the DLL from src/Localization/packs/)
-        //      — ship with the mod, so every player gets all 15 languages.
+        //      — ship with the mod, so every player gets all supported languages.
         //   2. DISK packs (Mods/KCLocalization/*.txt) — drop-in community
         //      corrections/additions; loaded second so they OVERRIDE built-ins.
 
@@ -271,7 +276,7 @@ namespace FFUIOverhaul.Localization
                     language = line.Substring("language:".Length).Trim();
                     if (Array.IndexOf(LanguageNames, language) < 0)
                     {
-                        FFUIOverhaulMod.Log.Warning($"[Loc] pack '{displayName}': unknown language '{language}' — must be one of FF's 15 (e.g. \"Chinese (Simplified)\"). Skipping.");
+                        FFUIOverhaulMod.Log.Warning($"[Loc] pack '{displayName}': unknown language '{language}' — must be one of the supported languages (e.g. \"Chinese (Simplified)\"). Skipping.");
                         return false;
                     }
                     continue;
