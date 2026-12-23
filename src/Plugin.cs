@@ -9,7 +9,7 @@ using FFUIOverhaul.Utils;
 using FFUIOverhaul.TechTree;
 using FFUIOverhaul.Settings;
 
-[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.9.0", "sagedragoon79")]
+[assembly: MelonInfo(typeof(FFUIOverhaul.FFUIOverhaulMod), "Keep Clarity", "1.9.1", "sagedragoon79")]
 [assembly: MelonGame("Crate Entertainment", "Farthest Frontier")]
 
 namespace FFUIOverhaul
@@ -185,10 +185,6 @@ namespace FFUIOverhaul
         private bool _settingsRegistered;
 
         // Runtime state
-        public static GameObject? UITopBarIronEntry;
-        public static GameObject? UITopBarSandEntry;
-        public static GameObject? UITopBarGlassEntry;
-        public static GameObject? UITopBarCoalEntry;
         public static GameObject? UITopBarLaborerBuilderEntry;
         public static GameObject? UITopBarPlannerButton;
         private PinnedResourceOverlay? _overlay;
@@ -327,6 +323,7 @@ namespace FFUIOverhaul
                 display_name: "Trader Departure Warning Days",
                 description: "Days before a trader leaves to show a 'Trader Departing' notification (0 disables).");
 
+            Patches.TopBarSlots.CreatePrefs(_prefs);
             PinnedResourcesJson = _prefs.CreateEntry("PinnedResources", "",
                 display_name: "Pinned Resources",
                 description: "Internal — pinned item list (managed by overlay UI)",
@@ -633,7 +630,7 @@ namespace FFUIOverhaul
             // register every patch twice — we observed double-firing of postfixes
             // ([BuildingsWindow] Awake postfix logs appearing twice) when this was
             // duplicated. So we don't call it again.
-            LoggerInstance.Msg("Keep Clarity 1.9.0 initialized");
+            LoggerInstance.Msg("Keep Clarity 1.9.1 initialized");
         }
 
         /// <summary>IMGUI pass — currently only the blueprint library panel.</summary>
@@ -645,6 +642,7 @@ namespace FFUIOverhaul
         public override void OnUpdate()
         {
             if (!Application.isPlaying) return;
+            Patches.TopBarSlots.Tick();
 
             // Settings panel hotkey works on the main menu too — it doesn't
             // need a GameManager and the panel is useful pre-load (e.g. flipping
@@ -1172,6 +1170,26 @@ namespace FFUIOverhaul
                 "While dragging a road, show how many grid squares it will cover next to the cursor. Applies live.");
             R("Building", EnableBlueprints, "Blueprints",
                 "Capture a group of placed buildings and stamp the layout elsewhere as build orders. Opens with the Blueprint Library hotkey.");
+            // ── Top Bar ──────────────────────────────────────────────────
+            for (int v = 0; v < Patches.TopBarSlots.Vanilla.Length; v++)
+            {
+                SettingsAPI.Register(id, name, "Top Bar", Patches.TopBarSlots.VanillaPrefs[v], new SettingsMeta
+                {
+                    Label = $"Show {Patches.TopBarSlots.Vanilla[v][0]}",
+                    Tooltip = "Show the game's own entry for this material at the start of the top bar. Turn it off to free the space, or to move the material: hide it here and pick it in a Material Slot. Applies live.",
+                    Order = v,
+                });
+            }
+            for (int slot = 0; slot < Patches.TopBarSlots.SlotCount; slot++)
+            {
+                SettingsAPI.Register(id, name, "Top Bar", Patches.TopBarSlots.Prefs[slot], new SettingsMeta
+                {
+                    Label = $"Material Slot {slot + 1}",
+                    Tooltip = "The material this extra top-bar entry tracks, after the game's own six. Choose None to remove the entry, so the number of slots you fill is the number of entries shown. Applies live.",
+                    EnumOptions = Patches.TopBarSlots.DropdownOptions,
+                    Order = 10 + slot,
+                });
+            }
             R("Other Settings", EnableLootWindowFit, "Fit Loot Window",
                 "After a big raid, the victory window can list so many items that it runs off the screen and its OK button can't be clicked. This combines identical items into one icon with the total count, and shrinks the window if it is still too tall.");
             R("Other Settings", EnableTabFields, "Tab Between Text Fields",

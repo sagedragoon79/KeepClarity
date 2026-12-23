@@ -1,5 +1,26 @@
 # Keep Clarity — Changelog
 
+## v1.9.1 (2026-12-23) — Custom top bar, overlay position fixes
+
+### Added
+- **Choose your top-bar materials.** A new Top Bar section in the settings has
+  eight Material Slot dropdowns. Each filled slot adds one entry to the top bar,
+  in slot order; None removes it. Pick from 50 materials, including ores,
+  tools, crafted goods, weapons and armor. The defaults are Sand, Glass, Coal
+  and Iron, so your bar doesn't change unless you change it.
+- **Hide the game's own six entries.** Show Logs through Show Brick switches
+  hide them. To move one, hide it and pick it in a Material Slot.
+- Changes apply right away, even while the game is paused.
+
+### Fixed
+- **Overlay positions are kept across restarts.** The pinned, tech queue,
+  build queue and company overlays sometimes came back near their default
+  corner, especially when scaled up or on wide screens. They now return to
+  where you left them, and stay put when you change their scale.
+- **A scaled-up overlay can always be dragged.** An overlay taller than the
+  screen used to slide under the top bar, hiding its drag handle. It now stays
+  just below the top bar, and its bottom runs off screen instead.
+
 ## v1.9.0 (2026-12-18) — Farthest Frontier 1.2 support, Halt Construction, per-building work areas
 
 ### Farthest Frontier 1.2

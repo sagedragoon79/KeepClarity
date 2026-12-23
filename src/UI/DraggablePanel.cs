@@ -31,6 +31,24 @@ namespace FFUIOverhaul.UI
         private Vector2 _startPointerLocal;
         private Vector2 _startTargetPos;
 
+        // The position the panel should be at, as 0..1 of the canvas. Kept so the panel can be
+        // put back in the same place when the canvas changes size: the overlay canvases settle
+        // their size a frame after they're built, and again whenever the overlay's scale
+        // changes. Without this, a saved position was converted with the wrong canvas size at
+        // startup and the panel drifted toward its anchor (the default corner).
+        private Vector2? _wantedNormalized;
+        private Vector2 _lastCanvasSize;
+
+        private void LateUpdate()
+        {
+            if (_wantedNormalized == null || Target == null || CanvasRt == null) return;
+            var size = CanvasRt.rect.size;
+            if (size == _lastCanvasSize) return;
+            _lastCanvasSize = size;
+            if (size.x <= 1f || size.y <= 1f) return;
+            ApplyPosition(AnchoredFromNormalized(_wantedNormalized.Value), persist: false, remember: false);
+        }
+
         private Canvas? Canvas => _canvas ??= GetComponentInParent<Canvas>();
         private RectTransform? CanvasRt => _canvasRt ??= Canvas?.transform as RectTransform;
 
@@ -74,7 +92,10 @@ namespace FFUIOverhaul.UI
         /// Set the target's anchoredPosition, clamped so at least 32px of the
         /// panel stays on-screen on every edge. Persists if requested.
         /// </summary>
-        public void ApplyPosition(Vector2 anchoredPos, bool persist, bool snap = false)
+        public void ApplyPosition(Vector2 anchoredPos, bool persist, bool snap = false) =>
+            ApplyPosition(anchoredPos, persist, snap, remember: true);
+
+        private void ApplyPosition(Vector2 anchoredPos, bool persist, bool snap = false, bool remember = true)
         {
             if (Target == null || CanvasRt == null) return;
 
@@ -110,10 +131,11 @@ namespace FFUIOverhaul.UI
             // collides with / stays below it instead of sliding underneath.
             float maxY = canvasSize.y - Margin - TopMargin - anchorY - (1f - pivot.y) * panelSize.y;
 
-            // If the panel is wider/taller than the safe area, prefer the min
-            // (so at least the top-left stays reachable).
+            // If the panel is wider/taller than the safe area, keep the top-left
+            // reachable: the left edge on screen, and the TOP edge (the drag header)
+            // just below the top bar. The bottom runs off screen instead.
             if (minX > maxX) maxX = minX;
-            if (minY > maxY) maxY = minY;
+            if (minY > maxY) minY = maxY;
 
             anchoredPos.x = Mathf.Clamp(anchoredPos.x, minX, maxX);
             anchoredPos.y = Mathf.Clamp(anchoredPos.y, minY, maxY);
@@ -122,6 +144,8 @@ namespace FFUIOverhaul.UI
             if (DefaultTarget != null)
                 DefaultTarget.anchoredPosition = anchoredPos + DefaultTargetOffset;
 
+            _lastCanvasSize = canvasSize;
+            if (remember) _wantedNormalized = NormalizedFromAnchored(anchoredPos);
             if (persist && OnPositionChanged != null)
                 OnPositionChanged(NormalizedFromAnchored(anchoredPos));
         }
@@ -150,7 +174,10 @@ namespace FFUIOverhaul.UI
         public void ApplyNormalized(Vector2 normalized, bool persist)
         {
             if (Target == null || CanvasRt == null) return;
-            ApplyPosition(AnchoredFromNormalized(normalized), persist);
+            ApplyPosition(AnchoredFromNormalized(normalized), persist, snap: false, remember: false);
+            // Keep the position asked for, not the clamped one: if the canvas isn't its real
+            // size yet, LateUpdate puts the panel there once it is.
+            _wantedNormalized = normalized;
         }
 
         /// <summary>Pivot point of Target as 0..1 of canvas size.</summary>

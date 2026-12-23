@@ -15,24 +15,10 @@ namespace FFUIOverhaul.Patches
     {
         public static void Postfix(UITopBar __instance)
         {
-            // Order matters: each call appends just before the parent's last
-            // child, so this is the left-to-right display order. After brick:
-            //   Sand → Glass → Coal → Iron
-            //
-            // Use Unity-aware == null (NOT C# `??=`): when the previous scene's
-            // GameObject is Destroy()ed, Unity's overloaded == returns true
-            // while the C# reference is still set ("fake null"). `??=` checked
-            // the C# reference and skipped the re-add on scene reload, leaving
-            // the top bar without our four entries until the mod was reloaded.
-            // Each call wrapped individually so a failure on one entry doesn't
-            // skip the rest, with a log line pinpointing which entry failed.
-            if (FFUIOverhaulMod.UITopBarSandEntry  == null) FFUIOverhaulMod.UITopBarSandEntry  = TryAddItemEntry(__instance, "ItemSand",  "Sand Resource Entry");
-            if (FFUIOverhaulMod.UITopBarGlassEntry == null) FFUIOverhaulMod.UITopBarGlassEntry = TryAddItemEntry(__instance, "ItemGlass", "Glass Resource Entry");
-            if (FFUIOverhaulMod.UITopBarCoalEntry  == null) FFUIOverhaulMod.UITopBarCoalEntry  = TryAddItemEntry(__instance, "ItemCoal",  "Coal Resource Entry");
-            if (FFUIOverhaulMod.UITopBarIronEntry  == null) FFUIOverhaulMod.UITopBarIronEntry  = TryAddItemEntry(__instance, "ItemIron",  "Iron Resource Entry");
+            TopBarSlots.Rebuild(__instance);
         }
 
-        private static GameObject? TryAddItemEntry(UITopBar __instance, string itemId, string entryName)
+        internal static GameObject? TryAddItemEntry(UITopBar __instance, string itemId, string entryName)
         {
             try
             {
@@ -83,8 +69,13 @@ namespace FFUIOverhaul.Patches
             var tooltipProvider = entry.GetComponent<GenericTooltipDataProvider>();
             if (tooltipProvider != null)
             {
-                var rowKeys = ReflectionHelper.GetPrivateField("tooltipRowKeyLocalizationTags", tooltipProvider) as List<string>;
-                rowKeys?.Clear();
+                // The clone carries Brick's title row ("Bricks"), already localized in
+                // Awake. Retitle it with this item's own name term so the tooltip is right
+                // before the first producer rebuild (which only runs while unpaused).
+                string? nameTag = null;
+                try { nameTag = GlobalAssets.itemSetupData?.GetItemEntry(itemId)?.descriptionLocKey; } catch { }
+                if (!string.IsNullOrEmpty(nameTag)) tooltipProvider.SetTooltipRowLocalizationTags(nameTag);
+                else tooltipProvider.SetTooltipRowLocalizationTags();
             }
 
             return entry;
@@ -98,17 +89,11 @@ namespace FFUIOverhaul.Patches
     {
         public static void Postfix(UITopBar __instance)
         {
-            UpdateIronValue();
+            // Rebuild the extra entries if the slot settings changed (applies live).
+            if (TopBarSlots.SyncIfChanged(__instance)) InvalidateCustomTooltipTargets();
+            foreach (var e in TopBarSlots.Entries)
+                UpdateCustomEntryValue(e.Entry, e.ItemId);
             EnhanceTooltipValues(__instance);
-        }
-
-        private static void UpdateIronValue()
-        {
-            // Update value text on every custom entry we added.
-            UpdateCustomEntryValue(FFUIOverhaulMod.UITopBarIronEntry,  "ItemIron");
-            UpdateCustomEntryValue(FFUIOverhaulMod.UITopBarSandEntry,  "ItemSand");
-            UpdateCustomEntryValue(FFUIOverhaulMod.UITopBarGlassEntry, "ItemGlass");
-            UpdateCustomEntryValue(FFUIOverhaulMod.UITopBarCoalEntry,  "ItemCoal");
         }
 
         private static void UpdateCustomEntryValue(GameObject? entry, string itemId)
@@ -147,7 +132,7 @@ namespace FFUIOverhaul.Patches
             public float LastBuiltUnscaledTime = -999f;
         }
 
-        private static readonly TooltipTarget[] _tooltipTargets =
+        private static readonly TooltipTarget[] _vanillaTargets =
         {
             new() { ItemId = "ItemLogs",       VanillaFieldName = "logsValueText" },
             new() { ItemId = "ItemWoodPlanks", VanillaFieldName = "planksValueText" },
@@ -155,11 +140,24 @@ namespace FFUIOverhaul.Patches
             new() { ItemId = "ItemStone",      VanillaFieldName = "stoneValueText" },
             new() { ItemId = "ItemClay",       VanillaFieldName = "clayValueText" },
             new() { ItemId = "ItemBrick",      VanillaFieldName = "brickValueText" },
-            new() { ItemId = "ItemIron",       CustomEntryGetter = () => FFUIOverhaulMod.UITopBarIronEntry  },
-            new() { ItemId = "ItemSand",       CustomEntryGetter = () => FFUIOverhaulMod.UITopBarSandEntry  },
-            new() { ItemId = "ItemGlass",      CustomEntryGetter = () => FFUIOverhaulMod.UITopBarGlassEntry },
-            new() { ItemId = "ItemCoal",       CustomEntryGetter = () => FFUIOverhaulMod.UITopBarCoalEntry  },
         };
+
+        // Targets for the configurable extra entries; rebuilt when the slots change.
+        private static List<TooltipTarget>? _customTargets;
+
+        internal static void InvalidateCustomTooltipTargets() => _customTargets = null;
+
+        private static List<TooltipTarget> CustomTargets()
+        {
+            if (_customTargets != null) return _customTargets;
+            _customTargets = new List<TooltipTarget>();
+            foreach (var e in TopBarSlots.Entries)
+            {
+                var go = e.Entry;
+                _customTargets.Add(new TooltipTarget { ItemId = e.ItemId, CustomEntryGetter = () => go });
+            }
+            return _customTargets;
+        }
 
         private static void EnhanceTooltipValues(UITopBar __instance)
         {
@@ -170,10 +168,12 @@ namespace FFUIOverhaul.Patches
 
             // Pick one resource this tick; advance cursor regardless of outcome
             // so a transiently-unresolvable target doesn't stall the rotation.
-            int i = _tooltipCursor;
-            _tooltipCursor = (i + 1) % _tooltipTargets.Length;
+            var custom = CustomTargets();
+            int total = _vanillaTargets.Length + custom.Count;
+            int i = _tooltipCursor % total;
+            _tooltipCursor = (i + 1) % total;
 
-            var target = _tooltipTargets[i];
+            var target = i < _vanillaTargets.Length ? _vanillaTargets[i] : custom[i - _vanillaTargets.Length];
             if (Time.unscaledTime - target.LastBuiltUnscaledTime < TooltipRefreshInterval) return;
 
             var provider = ResolveTooltipProvider(target, __instance);
@@ -230,7 +230,7 @@ namespace FFUIOverhaul.Patches
             { "ItemWoodPlanks", "ItemPlanks" }, // SawPitBuilding stores under ItemPlanks
         };
 
-        private static void PopulateProducerTooltip(GenericTooltipDataProvider provider,
+        internal static void PopulateProducerTooltip(GenericTooltipDataProvider provider,
             string itemId, ResourceManager rm)
         {
             provider.toolTipRowKeyNames.Clear();
@@ -384,10 +384,8 @@ namespace FFUIOverhaul.Patches
         {
             var rm = UnitySingleton<GameManager>.Instance?.resourceManager;
             if (rm == null) return;
-            UpdateAlertFor(FFUIOverhaulMod.UITopBarIronEntry,  "ItemIron",  rm);
-            UpdateAlertFor(FFUIOverhaulMod.UITopBarSandEntry,  "ItemSand",  rm);
-            UpdateAlertFor(FFUIOverhaulMod.UITopBarGlassEntry, "ItemGlass", rm);
-            UpdateAlertFor(FFUIOverhaulMod.UITopBarCoalEntry,  "ItemCoal",  rm);
+            foreach (var e in TopBarSlots.Entries)
+                UpdateAlertFor(e.Entry, e.ItemId, rm);
         }
 
         private static void UpdateAlertFor(GameObject? entry, string itemId, ResourceManager rm)
